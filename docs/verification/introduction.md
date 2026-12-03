@@ -23,6 +23,7 @@ This document covers the verification design for the following software items.
   - **Context** — argument parser and output owner
   - **HelpCommand** — the built-in `help` command, answered from embedded help cards
   - **Validation** — self-validation test runner
+  - **PathHelpers** — creation of the folders of output files
   - **Configuration** subsystem
     - **LintMarkConfig** — validated, immutable settings of one file
     - **ConfigLoader** — discovery, reading, and validation of `.lintmark.yaml` files
@@ -55,9 +56,9 @@ This document covers the verification design for the following software items.
 
 **OTS items:**
 
-- **Runtime libraries**: EditorConfig, FileSystemGlobbing, HelpCards, Markdig, TestResults, and YamlDotNet
-- **Tools**: BuildMark, FileAssert, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark, SysML2Tools, VersionMark,
-  WeasyPrint, and xUnit
+- **Runtime OTS**: EditorConfig, FileSystemGlobbing, HelpCards, Markdig, TestResults, and YamlDotNet
+- **OTS tools**: BuildMark, CanvasNet, FileAssert, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark, SonarScanner,
+  SysML2Tools, TextLint, VersionMark, WeasyPrint, xUnit, and YamlLint
 
 The following topics are out of scope:
 
@@ -101,6 +102,7 @@ test/
 │   ├── Linting/                    — Linting subsystem and unit tests
 │   ├── Reporting/                  — reporter tests, with a patch applier
 │   ├── SelfTest/                   — Validation tests
+│   ├── Utilities/                  — PathHelpers tests
 │   └── TestData/HelpExamples/      — input files of the help examples, one folder per card
 └── OtsSoftwareTests/               — integration tests for the OTS libraries
 ```
@@ -126,6 +128,7 @@ OTS items have parallel artifacts in:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml` (kebab-case)
 - Verification: `docs/verification/ots/{ots-name}.md` (kebab-case)
+- OTS tools use the same paths under an `ots/tools/` subfolder
 - Tests (when no other evidence exists): `test/OtsSoftwareTests/{OtsName}Tests.cs` (PascalCase for C#)
 
 Review-sets: defined in `.reviewmark.yaml`

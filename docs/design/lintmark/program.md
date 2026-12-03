@@ -45,9 +45,13 @@ usage text is the user-visible description of the options parsed by `Context`; t
 
 - The `help` command: its exit code is returned as is. The help command writes its own answers and errors to the
   console, so `--silent` and the log file do not apply to it.
-- `ArgumentException` (an invalid command line, including an invalid rule list for `--enable` or `--disable`) and
-  `InvalidOperationException` (the log file cannot be opened): the message is written to standard error as
-  `Error: {message}` and `Main` returns 1, with no stack trace.
+- An expected failure, as decided by `IsExpectedError`: `ArgumentException` (an invalid command line, including an
+  invalid rule list for `--enable` or `--disable`), `InvalidOperationException` (the log file or its folder cannot be
+  opened or created), `IOException` and its subclasses, `UnauthorizedAccessException`, `FormatException`,
+  `InvalidDataException`, and the errors of the readers the tool uses (`YamlException` from YamlDotNet and
+  `SourceDocumentException` from reading a Markdown or configuration file). The message is written to standard error
+  as `Error: {message}` and `Main` returns 1, with no stack trace. The list lives in this one predicate, so a new
+  input-related failure type is added in one place; LintMark uses no network, so no HTTP exception is listed.
 - Any other exception is unexpected: `Unexpected error: {message}` is written to standard error and the exception is
   re-thrown so that the runtime records it in the event log; the process then ends with the runtime's failure code.
 - Findings of a lint run are not exceptions. They are written through `Context.WriteError`, which sets the exit code

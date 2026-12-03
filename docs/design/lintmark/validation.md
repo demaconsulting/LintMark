@@ -31,7 +31,9 @@ constant lists of `path:line:col: rule-id` (the message text is not compared).
 **Run(context)**: prints the header, runs the seven tests, prints `Total Tests`, `Passed` and `Failed` (the `Failed`
 line goes through `WriteError` when there is a failure, which makes the exit code 1), and writes the results file when
 `context.ResultsFile` is set. The header is a Markdown heading at `context.HeadingDepth` and a table of tool version,
-machine name, OS, runtime and UTC time stamp.
+machine name, OS, runtime and UTC time stamp. The name and value columns are as wide as their longest entry (at least
+19 and 50 characters), and the header row, the separator row and every value row are padded to those same widths, so
+all rows of the table have one length.
 
 **RunTest(context, results, name, test)**: times one test body, records `Passed` when the body returns no failure
 reason and `Failed` with the reason otherwise, and writes the outcome line (`✓ ... - Passed` or `✗ ... - Failed:
@@ -70,23 +72,26 @@ expected values:
   and the findings of the ignored document with exit code 1.
 
 **WriteResultsFile(context, results)**: takes the lower-cased extension of the results path. `.trx` is serialized
-with `TrxSerializer`, `.xml` with `JUnitSerializer` (both from the OTS package), and the text is written to the file,
-followed by `Results written to {path}`. Any other extension is an error message and nothing is written.
+with `TrxSerializer`, `.xml` with `JUnitSerializer` (both from the OTS package). The missing folders of the results
+path are created with `PathHelpers.CreateParentDirectory`, and the text is written to the file, followed by
+`Results written to {path}`. Any other extension is an error message and nothing is written.
 
 ### Error Handling
 
-Each test runs in a `try`; any exception, including a failure to create the temporary directory or an invalid
-context, is recorded as a failed test with the message `Exception: {message}` and does not stop the other tests. The
-current directory is restored even when a run throws.
-`WriteResultsFile` writes an error line through `WriteError` for an unsupported extension and for any file write
-failure. In all these cases the exit code becomes 1; `Run` itself throws only `ArgumentNullException` for a null
-context. Results are still written when a test failed, so the failure is visible in the file.
+Each test runs in a `try`; any exception, including a failure to create the temporary directory or an invalid context,
+is recorded as a failed test with the message `Exception: {message}` and does not stop the other tests. The current
+directory is restored even when a run throws. `WriteResultsFile` writes an error line through `WriteError` for an
+unsupported extension and for any file write failure, including an `IOException` or `UnauthorizedAccessException` when
+the folder of the results file cannot be created (`Error: Failed to write results file: {message}`). In all these cases
+the exit code becomes 1; `Run` itself throws only `ArgumentNullException` for a null context. Results are still written
+when a test failed, so the failure is visible in the file.
 
 ### Dependencies
 
 `Context` (output, `HeadingDepth`, `ResultsFile`, and creating test contexts), `Program` (`Run` and `Version`; through
 it the functional tests exercise the whole tool, including the engine, the configuration, the formatter, and the lint
-rules), and the `DemaConsulting.TestResults` OTS package (result model and the TRX and JUnit serializers).
+rules), `PathHelpers` (creating the folder of the results file), and the `DemaConsulting.TestResults` OTS package
+(result model and the TRX and JUnit serializers).
 
 ### Concurrency
 

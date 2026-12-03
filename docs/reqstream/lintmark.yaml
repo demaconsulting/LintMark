@@ -5,7 +5,7 @@
 # - Define the externally visible behavior that users need from the tool, at feature level
 # - System requirements are validated through integration tests that run the published dotnet DLL end to end
 # - Each requirement is decomposed into the subsystem requirements and the requirements of the units directly
-#   under the system (Program, Context, HelpCommand, Validation) that provide it
+#   under the system (Program, Context, HelpCommand, Validation, PathHelpers) that provide it
 
 sections:
   - title: LintMark Requirements
@@ -163,6 +163,7 @@ sections:
           - LintMark_UnknownArgument_Provided_ReturnsError
           - LintMark_FixWithCheck_Combined_ReturnsError
           - LintMark_EnableFlag_UnknownRule_IsAUsageError
+          - LintMark_LogFlag_FollowedByOption_ReportsMissingValue
 
       - id: LintMark-System-ExplicitConfig
         title: >-
@@ -177,6 +178,39 @@ sections:
           - LintMark_ExplicitConfig_ConfigFileGiven_ReplacesDiscovery
           - LintMark_ExplicitConfig_NoConfigGiven_UsesDefaultsAndIgnoresEditorConfig
           - LintMark_ConfigurationHonored
+
+      - id: LintMark-System-ErrorReporting
+        title: >-
+          The tool shall report an expected failure, such as an invalid argument or an output file that cannot be
+          written, as an `Error:` message with exit status 1 instead of crashing.
+        tags: [system]
+        justification: |
+          A one-line message that names the problem lets users correct their input, and exit status 1 lets CI
+          pipelines detect the failure. A stack trace or a runtime crash code hides the cause and looks like a
+          defect in the tool.
+        children:
+          - LintMark-Program-ExpectedErrors
+        tests:
+          - LintMark_LogFlag_FollowedByOption_ReportsMissingValue
+          - LintMark_LogFlag_FolderCannotBeCreated_ReportsError
+
+      - id: LintMark-System-OutputFolder
+        title: >-
+          The tool shall create the missing folders of a log or results file before writing it, and report an
+          error with exit status 1 when a folder cannot be created.
+        tags: [system]
+        justification: |
+          Users and CI pipelines commonly direct output into a folder that a later step collects, such as
+          `artifacts/logs/`. Creating the folder is the conventional behavior of command-line tools; failing with
+          an unhandled exception would lose the evidence of the run.
+        children:
+          - LintMark-PathHelpers-OutputFolder
+          - LintMark-Context-LogFile
+          - LintMark-Validation-ResultsFile
+        tests:
+          - LintMark_OutputFiles_MissingFolder_CreatesFolders
+          - LintMark_LogFlag_FolderCannotBeCreated_ReportsError
+          - LintMark_ResultsFlag_FolderCannotBeCreated_ReportsError
 
       - id: LintMark-System-RuleSwitches
         title: >-

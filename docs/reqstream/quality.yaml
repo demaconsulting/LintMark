@@ -35,11 +35,14 @@ sections:
           - LintMark-OTS-VersionMark
 
       - id: Quality-StaticAnalysis
-        title: The repository shall rely on SarifMark and SonarMark to enforce static-analysis quality gates.
+        title: >-
+          The repository shall rely on SonarScanner, SarifMark, and SonarMark to submit and enforce
+          static-analysis quality gates.
         tags: [quality]
         justification: |
-          Code quality assurance depends on SarifMark's SARIF-based enforcement and
-          SonarMark's SonarCloud integration. This grouping requirement links those
+          Code quality assurance depends on SonarScanner's submission of the analysis
+          to SonarCloud, SarifMark's SARIF-based enforcement, and SonarMark's
+          SonarCloud integration. This grouping requirement links those
           OTS requirements to the quality root so they participate in orphan
           detection without being falsely reported as disconnected from tool
           functionality.
@@ -47,6 +50,7 @@ sections:
           - LintMark-OTS-SarifMark
           - LintMark-OTS-SarifMark-Enforcement
           - LintMark-OTS-SonarMark
+          - LintMark-OTS-SonarScanner-Analysis
 
       - id: Quality-PeerReview
         title: The repository shall rely on ReviewMark to enforce peer-review tracking and reporting.
@@ -63,16 +67,20 @@ sections:
           - LintMark-OTS-ReviewMark-Lint
 
       - id: Quality-DocumentationGeneration
-        title: The repository shall rely on Pandoc and WeasyPrint to generate HTML and PDF documentation.
+        title: >-
+          The repository shall rely on Pandoc, CanvasNet, and WeasyPrint to generate HTML and PDF
+          documentation.
         tags: [quality]
         justification: |
-          Documentation generation depends on Pandoc's format conversion and
-          WeasyPrint's PDF rendering. This grouping requirement links those OTS
+          Documentation generation depends on Pandoc's format conversion, CanvasNet's
+          diagram rendering, and WeasyPrint's PDF rendering. This grouping requirement links those OTS
           requirements to the quality root so they participate in orphan detection
           without being falsely reported as disconnected from tool functionality.
         children:
           - LintMark-OTS-Pandoc
           - LintMark-OTS-WeasyPrint
+          - LintMark-OTS-CanvasNet-PandocFilter
+          - LintMark-OTS-CanvasNet-Render
 
       - id: Quality-RequirementsTraceability
         title: >-
@@ -101,3 +109,20 @@ sections:
         children:
           - LintMark-OTS-SysML2Tools-Lint
           - LintMark-OTS-SysML2Tools-Render
+
+      - id: Quality-Linting
+        title: >-
+          The repository shall lint its YAML files and spelling on every CI run and fail the build
+          on any finding.
+        tags: [quality]
+        justification: |
+          Well-formed YAML and correct spelling keep the configuration and the compliance
+          documents trustworthy for maintainers and reviewers. CI only lints: lint.ps1 -All
+          reports every finding and fails the build, and it changes no file. Repairing
+          fixable formatting is a local step (fix.ps1) that a developer runs before pushing.
+          This grouping requirement links the lint and auto-fix tool OTS requirements to the
+          quality root so they participate in orphan detection.
+        children:
+          - LintMark-OTS-YamlLint-Lint
+          - LintMark-OTS-YamlLint-Fix
+          - LintMark-OTS-TextLint-SpellCheck

@@ -23,6 +23,8 @@ the tests run sequentially with other tests that capture the console.
 - Output is written to the console unless silent, always to the log file when one is open, and an error output
   sets the exit status to 1.
 - The log file is created or truncated, closed on disposal, and a log path that cannot be opened is refused.
+- The missing folders of the log file are created; a folder that cannot be created is refused.
+- Argument error messages carry no parameter-name suffix, and an option of the tool given as a value is refused.
 
 ### Test Scenarios
 
@@ -50,6 +52,12 @@ writes nothing to the console but still writes to the log.
 
 **The log file is truncated on open**: An existing log file starts empty.
 
+**The folders of the log file are created**: A log path below folders that do not exist is opened and written
+(`Context_Create_LogFlag_MissingFolder_CreatesLogFile`).
+
+**A value that starts with a dash but is not an option is accepted**: `--results -results.trx` stores `-results.trx`
+(`Context_Create_ResultsFlag_DashPrefixedValue_SetsResultsFile`).
+
 **Disposal closes the log file**: After disposal the file can be read and deleted.
 
 **Concurrent error writers keep their lines intact**: Many threads writing errors produce complete lines only.
@@ -62,7 +70,12 @@ writes nothing to the console but still writes to the log.
 
 #### Error handling
 
-**An unknown argument is refused**: It throws `ArgumentException`.
+**An unknown argument is refused**: It throws `ArgumentException` whose message is exactly
+`Unsupported argument '--unknown'`, with no parameter-name suffix
+(`Context_Create_UnknownArgument_MessageHasNoParameterName`).
+
+**An option of the tool given as a value is a missing value**: `--log --silent`, `--results --validate`, and
+`--enable --fix` throw the usual missing-value message instead of taking the option as the value.
 
 **A valued option without a value is refused**: `--log`, `--results`, `--result`, `--depth`, and `--config` at the end
 of the arguments throw; `--config` followed by another option also throws.
@@ -75,7 +88,8 @@ paths, `--check`, or a rule switch throw.
 **An invalid rule list is refused**: An unknown rule name, an always-applied formatting rule, an empty item, a
 missing value, or a rule named in both lists throws.
 
-**A log file that cannot be opened is refused**: An invalid path or a missing directory throws
-`InvalidOperationException`.
+**A log file that cannot be opened is refused**: A path that names a folder, or a log folder that cannot be created
+because an existing file stands in its place, throws `InvalidOperationException`
+(`Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException`).
 
 **An error line sets the exit status**: Writing an error sets exit status 1, also when silent.

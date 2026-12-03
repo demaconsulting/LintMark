@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 using DemaConsulting.LintMark.Linting;
+using DemaConsulting.LintMark.Utilities;
 
 namespace DemaConsulting.LintMark.Cli;
 
@@ -178,9 +179,12 @@ internal sealed class Context : IDisposable
     ///     <c>--fix</c>, <c>--diff</c>, <c>--config</c> or <c>--no-config</c>, when <c>--fix</c> is combined with
     ///     <c>--check</c> or <c>--diff</c>, when <c>--config</c> is combined with <c>--no-config</c>, or when
     ///     <c>--config</c> has no (or a blank) filename, or when <c>--enable</c> or <c>--disable</c> has no list of rule ids, names a rule that
-    ///     cannot be switched (unknown, or always applied), has an empty entry, or names the same rule as the other option.
+    ///     cannot be switched (unknown, or always applied), has an empty entry, or names the same rule as the other option,
+    ///     or when an option that takes a value is followed by nothing or by another option of the tool.
     /// </exception>
-    /// <exception cref="InvalidOperationException">Thrown when the specified log file cannot be opened.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when the folder of the specified log file cannot be created or the log file cannot be opened.
+    /// </exception>
     public static Context Create(string[] args)
     {
         // Validate input
@@ -195,20 +199,19 @@ internal sealed class Context : IDisposable
                 || result._enable.Count > 0 || result._disable.Count > 0))
         {
             throw new ArgumentException(
-                "--validate cannot be combined with paths, --check, --fix, --diff, --config, --no-config, --enable, or --disable",
-                nameof(args));
+                "--validate cannot be combined with paths, --check, --fix, --diff, --config, --no-config, --enable, or --disable");
         }
 
         // Fixing writes files, checking and diffing promise not to
         if (result.Fix && (result.Check || result.Diff))
         {
-            throw new ArgumentException("--fix cannot be combined with --check or --diff", nameof(args));
+            throw new ArgumentException("--fix cannot be combined with --check or --diff");
         }
 
         // A named configuration file and "no configuration" contradict each other
         if (result.ConfigFile != null && result.NoConfig)
         {
-            throw new ArgumentException("--config cannot be combined with --no-config", nameof(args));
+            throw new ArgumentException("--config cannot be combined with --no-config");
         }
 
         result.RuleOverrides = RuleOverrides.Create(result._enable, result._disable);
@@ -226,15 +229,21 @@ internal sealed class Context : IDisposable
     ///     Opens the log file for writing
     /// </summary>
     /// <param name="logFile">Log file path</param>
+    /// <remarks>
+    ///     The folder of the log file is created when it does not exist.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown when the file at <paramref name="logFile"/> cannot be opened for writing, wrapping
-    ///     any underlying file-system exception (e.g. <see cref="IOException"/>,
+    ///     Thrown when the folder cannot be created or the file at <paramref name="logFile"/> cannot be
+    ///     opened for writing, wrapping any underlying file-system exception (e.g. <see cref="IOException"/>,
     ///     <see cref="UnauthorizedAccessException"/>).
     /// </exception>
     private void OpenLogFile(string logFile)
     {
         try
         {
+            // Create the folder of the log file when it does not exist
+            PathHelpers.CreateParentDirectory(logFile);
+
             // Open with AutoFlush enabled so log entries are immediately written to disk
             // even if the application terminates unexpectedly before Dispose is called
             _logWriter = new StreamWriter(logFile, append: false) { AutoFlush = true };
@@ -247,6 +256,32 @@ internal sealed class Context : IDisposable
             throw new InvalidOperationException($"Failed to open log file '{logFile}': {ex.Message}", ex);
         }
     }
+
+    /// <summary>
+    ///     Every option name the parser accepts; keep in step with <see cref="ParseArgument"/>.
+    /// </summary>
+    /// <remarks>
+    ///     An option that takes a value must not swallow another option of the tool as that value
+    ///     (for example <c>--log --silent</c>), so the next token is checked against this exact list.
+    ///     Other values that start with <c>-</c> are still accepted where the option allows them.
+    /// </remarks>
+    private static readonly HashSet<string> KnownOptions = new(StringComparer.Ordinal)
+    {
+        "-v", "--version",
+        "-?", "-h", "--help",
+        "--silent",
+        "--validate",
+        "--check",
+        "--fix",
+        "--diff",
+        "--config",
+        "--no-config",
+        "--enable",
+        "--disable",
+        "--log",
+        "--results", "--result",
+        "--depth"
+    };
 
     /// <summary>
     ///     Parses command-line arguments
@@ -308,7 +343,7 @@ internal sealed class Context : IDisposable
                 ConfigFile = GetRequiredStringArgument(arg, args, index, "a configuration filename argument");
                 if (string.IsNullOrWhiteSpace(ConfigFile) || ConfigFile.StartsWith('-'))
                 {
-                    throw new ArgumentException($"{arg} requires a configuration filename argument", nameof(args));
+                    throw new ArgumentException($"{arg} requires a configuration filename argument");
                 }
 
                 return index + 1;
@@ -347,7 +382,8 @@ internal sealed class Context : IDisposable
                     return index;
                 }
 
-                throw new ArgumentException($"Unsupported argument '{arg}'", nameof(args));
+                // No parameter name: Program prints the message, which must not end in "(Parameter 'args')"
+                throw new ArgumentException($"Unsupported argument '{arg}'");
         }
     }
 
@@ -359,11 +395,15 @@ internal sealed class Context : IDisposable
     /// <param name="index">Current index</param>
     /// <param name="description">Description of what's required</param>
     /// <returns>Argument value</returns>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when the value is missing or is one of the tool's own option names.
+    /// </exception>
     private static string GetRequiredStringArgument(string arg, string[] args, int index, string description)
     {
-        if (index >= args.Length)
+        // A missing value, or another option of the tool in its place, is a missing value
+        if (index >= args.Length || KnownOptions.Contains(args[index]))
         {
-            throw new ArgumentException($"{arg} requires {description}", nameof(args));
+            throw new ArgumentException($"{arg} requires {description}");
         }
 
         return args[index];
@@ -384,7 +424,7 @@ internal sealed class Context : IDisposable
         var value = GetRequiredStringArgument(arg, args, index, description);
         if (!int.TryParse(value, out var result) || result < min || result > max)
         {
-            throw new ArgumentException($"{arg} requires an integer between {min} and {max} for {description}", nameof(args));
+            throw new ArgumentException($"{arg} requires an integer between {min} and {max} for {description}");
         }
 
         return result;
