@@ -1,6 +1,7 @@
 package LintMark_Validation {
     private import SoftwareItemMetadata::*;
     private import LintMark_Context::*;
+    private import LintMark_PathHelpers::*;
     private import OtsDependencies::*;
 
     part def Validation {
@@ -19,7 +20,8 @@ package LintMark_Validation {
         dependency Validation to Context;
         dependency Validation to LintMark_Program::Program;
 
-        // The results file is written with the test results library.
+        // The results file is written with the test results library, after its folder is created.
         dependency Validation to TestResults;
+        dependency Validation to PathHelpers;
     }
 }

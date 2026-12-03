@@ -14,6 +14,7 @@ includes:
   - docs/reqstream/lintmark/context.yaml
   - docs/reqstream/lintmark/help-command.yaml
   - docs/reqstream/lintmark/validation.yaml
+  - docs/reqstream/lintmark/path-helpers.yaml
   - docs/reqstream/lintmark/configuration.yaml
   - docs/reqstream/lintmark/configuration/lint-mark-config.yaml
   - docs/reqstream/lintmark/configuration/config-loader.yaml

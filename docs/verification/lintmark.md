@@ -121,8 +121,10 @@ cannot be fixed are still reported.
 
 **Diff shows the change and writes nothing**: `--diff` prints a unified diff of the rewrite.
 
-**Conflicting and unknown options are usage errors**: An unknown option, `--fix` with `--check`, and a bad value
-exit with 1.
+**Conflicting and unknown options are usage errors**: An unknown option, `--fix` with `--check`, and a bad value exit
+with 1. An option of the tool given where a value belongs (`--log --silent`) prints exactly
+`Error: --log requires a filename argument` and creates no file
+(`LintMark_LogFlag_FollowedByOption_ReportsMissingValue`).
 
 **Explicit and disabled configuration**: `--config <file>` replaces discovery; `--no-config` uses the defaults and
 ignores `.editorconfig`.
@@ -131,6 +133,11 @@ ignores `.editorconfig`.
 usage error.
 
 **Silent and log output**: `--silent` suppresses the console; `--log <file>` also writes the output to a file.
+
+**Output files are written into missing folders**: `--log` and `--results` paths below folders that do not exist are
+written, creating the folders (`LintMark_OutputFiles_MissingFolder_CreatesFolders`). A log or results folder that cannot
+be created, because an existing file stands in its place, is reported as `Error: ...` with exit code 1 and no crash
+(`LintMark_LogFlag_FolderCannotBeCreated_ReportsError`, `LintMark_ResultsFlag_FolderCannotBeCreated_ReportsError`).
 
 **Self-validation writes results**: `--validate` prints the summary; `--results` (or `--result`) writes TRX or JUnit,
 and `--depth 2` makes the report heading a second-level (`##`) heading

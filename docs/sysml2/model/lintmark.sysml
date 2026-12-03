@@ -7,6 +7,7 @@ package LintMark {
     public import LintMark_FormattingSubsystem::*;
     public import LintMark_HelpCommand::*;
     public import LintMark_LintingSubsystem::*;
+    public import LintMark_PathHelpers::*;
     public import LintMark_Program::*;
     public import LintMark_Validation::*;
     private import OtsDependencies::*;
@@ -41,6 +42,7 @@ package LintMark {
         part context : Context;
         part helpCommand : HelpCommand;
         part validation : Validation;
+        part pathHelpers : PathHelpers;
         part configuration : ConfigurationSubsystem;
         part document : DocumentSubsystem;
         part engine : EngineSubsystem;

@@ -22,6 +22,7 @@ test process, so these tests run sequentially with other tests that use process-
 - A run without arguments prints the banner and exits with 0.
 - A path argument is processed by the real engine and its findings set the exit code to 1.
 - Invalid arguments never escape `Program.Main` as exceptions and give exit code 1.
+- Argument, file, data, and reader failures are printed as one `Error:` line with exit code 1.
 - `Program.Main` answers the `help` command before the options are parsed, and the usage information ends with the
   pointer to the help command.
 
@@ -52,3 +53,17 @@ N/A - the program has no numeric or size limits; its argument boundaries are ver
 #### Error handling
 
 **Invalid arguments give exit code 1**: `Program.Main` with an unknown option returns 1 and does not throw.
+
+**The argument error is printed without a parameter name**: `Program.Main` with an unknown option writes exactly
+`Error: Unsupported argument '--invalid-argument'` to standard error
+(`Program_Main_WithInvalidArgs_ReportsErrorWithoutParameterName`).
+
+**A file failure is one error line with exit code 1**: A log file whose folder cannot be created, because an existing
+file stands in its place, gives one `Error: Failed to open log file` line and exit code 1
+(`Program_Main_WithBlockedLogFolder_ReportsErrorAndReturnsOne`).
+
+**Expected failure types are classified**: argument, operation, file-system (including `FileNotFoundException` and
+`DirectoryNotFoundException`), access, format, data, YAML, and source-document exceptions are expected errors
+(`Program_IsExpectedError_ExpectedFailure_ReturnsTrue`); a `NullReferenceException` is not
+(`Program_IsExpectedError_UnexpectedFailure_ReturnsFalse`). Only the classification is verified there; the catch,
+the message format and the exit code are verified end to end by the two `Program_Main_*` scenarios above.

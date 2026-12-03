@@ -63,3 +63,20 @@ sections:
             tests:
               - Program_Main_WithInvalidArgs_ReturnsNonZeroExitCode
               - Program_Main_WithInvalidArgs_WritesErrorMessageToStandardError
+
+          - id: LintMark-Program-ExpectedErrors
+            title: >-
+              The Program unit shall report a failure caused by arguments, files, or input data, including the
+              errors of the YAML and Markdown readers, as a single `Error:` line on standard error and return exit
+              status 1.
+            justification: |
+              These failures come from what the user supplied, so they are reported as a plain message rather than
+              as an unexpected error with a stack trace. Any other failure is still reported as an unexpected error
+              and re-thrown so the runtime records it. The `Program_Main_*` tests verify the report and exit status
+              end to end with an argument failure and a file failure; the `Program_IsExpectedError_*` tests verify
+              which failure types take that same path.
+            tests:
+              - Program_Main_WithInvalidArgs_ReportsErrorWithoutParameterName
+              - Program_Main_WithBlockedLogFolder_ReportsErrorAndReturnsOne
+              - Program_IsExpectedError_ExpectedFailure_ReturnsTrue
+              - Program_IsExpectedError_UnexpectedFailure_ReturnsFalse

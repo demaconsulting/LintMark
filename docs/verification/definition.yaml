@@ -21,6 +21,7 @@ input-files:
   - docs/verification/lintmark/context.md
   - docs/verification/lintmark/help-command.md
   - docs/verification/lintmark/validation.md
+  - docs/verification/lintmark/path-helpers.md
   - docs/verification/lintmark/configuration.md
   - docs/verification/lintmark/configuration/lint-mark-config.md
   - docs/verification/lintmark/configuration/config-loader.md

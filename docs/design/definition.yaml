@@ -23,6 +23,7 @@ input-files:
   - docs/design/lintmark/context.md
   - docs/design/lintmark/help-command.md
   - docs/design/lintmark/validation.md
+  - docs/design/lintmark/path-helpers.md
   - docs/design/lintmark/configuration.md
   - docs/design/lintmark/configuration/lint-mark-config.md
   - docs/design/lintmark/configuration/config-loader.md

@@ -94,7 +94,7 @@ processed, whatever its extension ([[#named]]).
 | `-v`, `--version` | Print only the version. |
 | `-?`, `-h`, `--help` | Print the short usage text ([[#usage]]). |
 | `--silent` | Hide console output. Problems still set exit code 1. |
-| `--log <file>` | Also write the output to a file, replacing it. |
+| `--log <file>` | Also write the output to a file, replacing it. A missing folder is created. |
 | `--validate` | Run the self-tests; see [[self-validation]]. |
 | `--results <file>` | Write the self-test results; `--result` also works. |
 | `--depth <n>` | First heading level of the self-test report, 1 to 6. |
@@ -113,6 +113,8 @@ with `--check` or `--diff`, `--config` cannot be combined with
 `--no-config`, and `--validate` cannot be combined with paths or with
 the options that check files. These errors are found before `--silent`
 and `--log` take effect, so they are always printed and never logged.
+Errors found later, such as a results file that cannot be written,
+follow `--silent` and `--log`, and also exit 1.
 
 **Help.** `help` is a command, not an option, and must be the first
 argument. `--silent` and `--log` do not apply to it, and an unknown topic

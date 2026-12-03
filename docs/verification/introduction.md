@@ -23,6 +23,7 @@ This document covers the verification design for the following software items.
   - **Context** — argument parser and output owner
   - **HelpCommand** — the built-in `help` command, answered from embedded help cards
   - **Validation** — self-validation test runner
+  - **PathHelpers** — creation of the folders of output files
   - **Configuration** subsystem
     - **LintMarkConfig** — validated, immutable settings of one file
     - **ConfigLoader** — discovery, reading, and validation of `.lintmark.yaml` files
@@ -101,6 +102,7 @@ test/
 │   ├── Linting/                    — Linting subsystem and unit tests
 │   ├── Reporting/                  — reporter tests, with a patch applier
 │   ├── SelfTest/                   — Validation tests
+│   ├── Utilities/                  — PathHelpers tests
 │   └── TestData/HelpExamples/      — input files of the help examples, one folder per card
 └── OtsSoftwareTests/               — integration tests for the OTS libraries
 ```

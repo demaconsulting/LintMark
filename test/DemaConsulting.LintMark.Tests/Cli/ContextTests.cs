@@ -163,6 +163,72 @@ public class ContextTests
     }
 
     /// <summary>
+    ///     Test that an argument error message is exactly the intended text, with no parameter-name suffix.
+    /// </summary>
+    [Fact]
+    public void Context_Create_UnknownArgument_MessageHasNoParameterName()
+    {
+        // Act: parse an unknown argument
+        var exception = Assert.Throws<ArgumentException>(() => Context.Create(["--unknown"]));
+
+        // Assert: the message is the intended text only, as Program prints it to the user
+        Assert.Equal("Unsupported argument '--unknown'", exception.Message);
+    }
+
+    /// <summary>
+    ///     Test that an option of the tool given in place of the --log value is reported as a missing value.
+    /// </summary>
+    [Fact]
+    public void Context_Create_LogFlag_FollowedByOption_ThrowsArgumentException()
+    {
+        // Act: give another option of the tool where the log file name belongs
+        var exception = Assert.Throws<ArgumentException>(() => Context.Create(["--log", "--silent"]));
+
+        // Assert: the usual missing-value error is reported instead of taking '--silent' as the file name
+        Assert.Equal("--log requires a filename argument", exception.Message);
+    }
+
+    /// <summary>
+    ///     Test that an option of the tool given in place of the --results value is reported as a missing value.
+    /// </summary>
+    [Fact]
+    public void Context_Create_ResultsFlag_FollowedByOption_ThrowsArgumentException()
+    {
+        // Act: give another option of the tool where the results file name belongs
+        var exception = Assert.Throws<ArgumentException>(() => Context.Create(["--results", "--validate"]));
+
+        // Assert: the usual missing-value error is reported
+        Assert.Equal("--results requires a results filename argument", exception.Message);
+    }
+
+    /// <summary>
+    ///     Test that an option of the tool given in place of the --enable value is reported as a missing value.
+    /// </summary>
+    [Fact]
+    public void Context_Create_EnableFlag_FollowedByOption_ThrowsArgumentException()
+    {
+        // Act: give another option of the tool where the rule list belongs
+        var exception = Assert.Throws<ArgumentException>(() => Context.Create(["--enable", "--fix"]));
+
+        // Assert: the usual missing-value error is reported instead of treating '--fix' as a rule id
+        Assert.Equal("--enable requires a comma-separated list of rule ids", exception.Message);
+    }
+
+    /// <summary>
+    ///     Test that a value starting with '-' that is not an option of the tool is still accepted.
+    /// </summary>
+    [Fact]
+    public void Context_Create_ResultsFlag_DashPrefixedValue_SetsResultsFile()
+    {
+        // Act: give a file name that starts with '-' but is not an option name
+        using var context = Context.Create(["--results", "-results.trx"]);
+
+        // Assert: the value is taken as the file name
+        Assert.Equal("-results.trx", context.ResultsFile);
+        Assert.Equal(0, context.ExitCode);
+    }
+
+    /// <summary>
     ///     Test creating a context with --log flag but no value throws exception.
     /// </summary>
     [Fact]
@@ -401,19 +467,40 @@ public class ContextTests
     }
 
     /// <summary>
-    ///     Test that a log path in a directory that does not exist is reported as a wrapped failure.
+    ///     Test that --log creates the folders of the log file when they do not exist.
     /// </summary>
     [Fact]
-    public void Context_Create_LogFlag_MissingDirectory_ThrowsInvalidOperationException()
+    public void Context_Create_LogFlag_MissingFolder_CreatesLogFile()
     {
-        // Arrange: a log path below a directory that does not exist
+        // Arrange: a log path below folders that do not exist
         using var directory = new TemporaryDirectory();
         var logFile = directory.PathOf("missing/dir/run.log");
 
-        // Act / Assert: the failure is wrapped, and nothing is created
-        var exception = Assert.Throws<InvalidOperationException>(() => Context.Create(["--log", logFile]));
-        Assert.Contains("Failed to open log file", exception.Message);
-        Assert.False(Directory.Exists(directory.PathOf("missing")));
+        // Act: open the log and write to it
+        using (var context = Context.Create(["--silent", "--log", logFile]))
+        {
+            context.WriteLine("Test message");
+        }
+
+        // Assert: the folders and the log file were created
+        Assert.Contains("Test message", File.ReadAllText(logFile));
+    }
+
+    /// <summary>
+    ///     Test that --log reports a wrapped failure when the folder of the log file cannot be created.
+    /// </summary>
+    [Fact]
+    public void Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException()
+    {
+        // Arrange: an existing file that stands where the folder of the log file must be
+        using var directory = new TemporaryDirectory();
+        var blockingFile = directory.WriteFile("blocking.txt", "not a folder");
+
+        // Act / Assert: the usual log-open error is reported and keeps the original exception
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            Context.Create(["--log", Path.Combine(blockingFile, "run.log")]));
+        Assert.StartsWith("Failed to open log file", exception.Message);
+        Assert.NotNull(exception.InnerException);
     }
 
     /// <summary>

@@ -29,7 +29,8 @@ unexpected exception, which `Program.Main` re-throws, ends the process with anot
 2. Rejects contradictory combinations: `--validate` with paths, `--check`, `--fix`, `--diff`, `--config`,
    `--no-config`, `--enable` or `--disable`; `--fix` with `--check` or `--diff`; `--config` with `--no-config`.
 3. Calls `RuleOverrides.Create` on the collected `--enable` and `--disable` values (see *RuleCatalog Design*).
-4. Opens the log file, if one was named, truncating it and flushing after every line.
+4. Opens the log file, if one was named, after creating its missing folders with `PathHelpers.CreateParentDirectory`,
+   truncating it and flushing after every line.
 
 **Options as parsed**:
 
@@ -42,6 +43,9 @@ unexpected exception, which `Program.Main` re-throws, ends the process with anot
   legacy rule-number aliases. `--log <file>`: takes the next token. `--results <file>` (also spelled `--result`): the
   next token.
 - `--depth <n>`: an integer from 1 to 6, the heading depth of the validation report.
+- An option that takes a value treats a following token that is one of the tool's own option names (the
+  `KnownOptions` set, kept in step with the parser) as a missing value, so `--log --silent` is refused instead of
+  creating a file named `--silent`. Other values that start with `-` are still accepted where the option allows them.
 - Any token that does not start with `-` is a path (file, directory, glob or `!` exclude). Every other dashed
   token, including a lone `-` and an empty string, throws `Unsupported argument`.
 
@@ -53,13 +57,16 @@ standard error in red unless `--silent`, and always to the log file. **Dispose**
 
 `Create` throws `ArgumentException` for every invalid argument or combination (a missing or invalid option value,
 an unsupported argument, a contradictory pair, an invalid rule list) and `InvalidOperationException`, wrapping the
-original exception, when the log file cannot be opened. It never writes output itself; `Program.Main` prints these
+original exception, when the folder of the log file cannot be created (`IOException`, `UnauthorizedAccessException`)
+or the log file cannot be opened. Argument errors carry no parameter name, so the printed message is the intended text
+only, without a `(Parameter 'args')` suffix. It never writes output itself; `Program.Main` prints these
 as `Error: {message}` and returns 1. After `Create`, `WriteLine` and `WriteError` do not throw for output reasons the
 unit can foresee; the lock keeps lines from different threads from interleaving.
 
 ### Dependencies
 
-`RuleOverrides` from the `Linting` subsystem (the `RuleCatalog` unit). It uses the console and the file system only for
+`RuleOverrides` from the `Linting` subsystem (the `RuleCatalog` unit) and `PathHelpers` (creating the folder of the
+log file). It uses the console and the file system only for
 output and the log file.
 
 ### Callers

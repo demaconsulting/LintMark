@@ -800,5 +800,106 @@ public class IntegrationTests
             return false;
         }
     }
-}
 
+    /// <summary>
+    ///     Test that --log and --results write into folders that do not exist yet, creating them.
+    /// </summary>
+    [Fact]
+    public void LintMark_OutputFiles_MissingFolder_CreatesFolders()
+    {
+        // Arrange: log and results paths below folders that do not exist
+        using var directory = new TemporaryDirectory();
+        var logFile = directory.PathOf("logs/nested/lintmark.log");
+        var resultsFile = directory.PathOf("results/nested/validation.trx");
+
+        // Act: run validation with both output files in missing folders
+        var exitCode = Runner.Run(
+            out _,
+            "dotnet",
+            _dllPath,
+            "--validate",
+            "--log",
+            logFile,
+            "--results",
+            resultsFile);
+
+        // Assert: success, and both files were written into the new folders
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Total Tests:", File.ReadAllText(logFile));
+        Assert.Contains("<TestRun", File.ReadAllText(resultsFile));
+    }
+
+    /// <summary>
+    ///     Test that a log folder that cannot be created is reported as an error with exit code 1.
+    /// </summary>
+    [Fact]
+    public void LintMark_LogFlag_FolderCannotBeCreated_ReportsError()
+    {
+        // Arrange: an existing file that stands where the folder of the log file must be
+        using var directory = new TemporaryDirectory();
+        var blockingFile = directory.WriteFile("blocking.txt", "not a folder");
+
+        // Act: run the tool with a log file inside the blocking file
+        var exitCode = Runner.Run(
+            out var output,
+            "dotnet",
+            _dllPath,
+            "--log",
+            Path.Combine(blockingFile, "lintmark.log"));
+
+        // Assert: a single error line and exit code 1, not a crash
+        Assert.Equal(1, exitCode);
+        Assert.StartsWith("Error: Failed to open log file", output.Trim());
+        Assert.DoesNotContain("Unexpected error", output);
+    }
+
+    /// <summary>
+    ///     Test that a results folder that cannot be created is reported as an error with exit code 1.
+    /// </summary>
+    [Fact]
+    public void LintMark_ResultsFlag_FolderCannotBeCreated_ReportsError()
+    {
+        // Arrange: an existing file that stands where the folder of the results file must be
+        using var directory = new TemporaryDirectory();
+        var blockingFile = directory.WriteFile("blocking.txt", "not a folder");
+
+        // Act: run validation with the results file inside the blocking file
+        var exitCode = Runner.Run(
+            out var output,
+            "dotnet",
+            _dllPath,
+            "--validate",
+            "--results",
+            Path.Combine(blockingFile, "validation.trx"));
+
+        // Assert: the tests ran, the write failure is an error line, and the exit code is 1, not a crash
+        Assert.Equal(1, exitCode);
+        Assert.Contains("Total Tests:", output);
+        Assert.Contains("Error: Failed to write results file:", output);
+        Assert.DoesNotContain("Unexpected error", output);
+    }
+
+    /// <summary>
+    ///     Test that an option of the tool given as the --log value is a missing-value error, not a file name.
+    /// </summary>
+    [Fact]
+    public void LintMark_LogFlag_FollowedByOption_ReportsMissingValue()
+    {
+        // Arrange: an empty working folder, so a stray file named '--silent' would be visible
+        using var directory = new TemporaryDirectory(repositoryRoot: false);
+
+        // Act: run the tool with another option where the log file name belongs
+        var exitCode = Runner.Run(
+            directory.FullPath,
+            out var output,
+            "dotnet",
+            _dllPath,
+            "--log",
+            "--silent");
+
+        // Assert: exit code 1, the plain missing-value message, and no file created
+        Assert.Equal(1, exitCode);
+        Assert.Equal("Error: --log requires a filename argument", output.Trim());
+        Assert.Empty(Directory.GetFileSystemEntries(directory.FullPath));
+    }
+}

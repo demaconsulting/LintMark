@@ -17,7 +17,7 @@ they are realized.
 Local items:
 
 - **LintMark**: the system, its 5 subsystems (`Configuration`, `Document`, `Engine`, `Linting`, `Formatting`), the 2
-  nested subsystems of `Formatting` (`Blocks` and `Inline`), and its 31 units.
+  nested subsystems of `Formatting` (`Blocks` and `Inline`), and its 32 units.
 
 OTS items:
 
@@ -51,7 +51,8 @@ YamlDotNet, EditorConfig, TestResults, and HelpCards, modeled in `docs/sysml2/mo
 listed in Scope are OTS tools that never ship; they are parts of the `Toolchain` in `docs/sysml2/model/tools.sysml`,
 drawn in *OTS Software Integration Design*.
 
-The system consists of four units that sit directly under it (`Program`, `Context`, `HelpCommand`, and `Validation`) and
+The system consists of five units that sit directly under it (`Program`, `Context`, `HelpCommand`, `Validation`, and
+`PathHelpers`) and
 five subsystems: `Configuration` (settings, `.lintmark.yaml`, `.editorconfig`), `Document` (decoding, parsing,
 suppression comments, and text width), `Linting` (rule registry, diagnostics, and lint-only rules), `Formatting` (the
 canonical form and edit composition), and `Engine` (discovery, per-file pipeline, writing, and reporting). `Formatting`
@@ -89,6 +90,7 @@ FileSystemGlobbing are the OTS libraries used.](architecture.svg)
     - **Cli/** - `Context.cs`: the `Context` unit; `HelpCommand.cs`: the `HelpCommand` unit
     - **Help/** - the built-in help cards (Markdown with front matter), embedded in the assembly
     - **SelfTest/** - `Validation.cs`: the `Validation` unit
+    - **Utilities/** - `PathHelpers.cs`: the `PathHelpers` unit
     - **Configuration/** - `Configuration` subsystem
       - `LintMarkConfig.cs` - the `LintMarkConfig` unit (the settings record, the setting enumerations, and
         `LinkRefactorOptions`)

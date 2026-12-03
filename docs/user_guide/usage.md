@@ -307,11 +307,12 @@ lintmark --silent --log output.log docs
 
 The log file is opened, and any existing content is replaced, as soon as LintMark starts. Choose a log path that is not
 one of your Markdown files: LintMark does not check whether the log file is also one of the files it would process, so
-`lintmark --log README.md` empties `README.md` before reading it. A log file that cannot be opened (for example,
-because its directory does not exist) is reported as an error and nothing is processed:
+`lintmark --log README.md` empties `README.md` before reading it. Missing folders of the log path are created. A log
+file that cannot be opened (for example, because an existing file has the name of its folder) is reported as an error
+and nothing is processed:
 
 ```text
-Error: Failed to open log file 'missing/output.log': Could not find a part of the path '/work/missing/output.log'.
+Error: Failed to open log file 'notes.txt/output.log': ...
 ```
 
 ## Self-Validation
@@ -374,7 +375,9 @@ Each test writes its own files to a new temporary folder, which is removed after
 repository can change the results.
 
 To save the results, give `--results <file>` (or its alias `--result <file>`). The format follows the file extension:
-`.trx` for TRX (MSTest) format and `.xml` for JUnit format; any other extension is an error:
+`.trx` for TRX (MSTest) format and `.xml` for JUnit format; any other extension is an error. Missing folders of the
+results path are created; a results file that cannot be written is reported as `Error: Failed to write results file:
+<message>` and the exit code is `1`:
 
 ```bash
 lintmark --validate --results results.trx
@@ -394,36 +397,40 @@ lintmark --validate --depth 2
 ## Usage Errors
 
 An argument that LintMark cannot accept is reported on standard error as `Error: <message>`, nothing is processed, and
-the exit code is `1`; no `path:line:col` line is printed. Argument errors are found before `--silent` and `--log` take
-effect, so they are always printed and never logged. Every argument that starts with a dash and is not a
-supported option is rejected, including a lone `-`; an empty argument is rejected as well:
+the exit code is `1`; no `path:line:col` line is printed. Argument errors, and a log file that cannot be opened, are
+found before `--silent` and `--log` take effect, so they are always printed and never logged. Errors found later, such
+as a results file that cannot be written, follow `--silent` and `--log`, and also exit with `1`. Every argument that
+starts with a dash and is not a supported option is rejected, including a lone `-`; an empty argument is rejected as
+well:
 
 ```text
-Error: Unsupported argument '--unknown' (Parameter 'args')
+Error: Unsupported argument '--unknown'
 ```
 
 The combinations that are rejected are `--validate` with any path or any of `--check`, `--fix`, `--diff`, `--config`,
 `--no-config`, `--enable`, and `--disable`, `--fix` with `--check` or `--diff`, and `--config` with `--no-config`:
 
 ```text
-Error: --fix cannot be combined with --check or --diff (Parameter 'args')
-Error: --config cannot be combined with --no-config (Parameter 'args')
+Error: --fix cannot be combined with --check or --diff
+Error: --config cannot be combined with --no-config
 ```
 
 An option that needs a value but has none, or has an invalid one, is rejected as well:
 
 ```text
-Error: --config requires a configuration filename argument (Parameter 'args')
-Error: --depth requires a heading depth argument (Parameter 'args')
-Error: --depth requires an integer between 1 and 6 for a heading depth argument (Parameter 'args')
-Error: --enable requires a comma-separated list of rule ids (Parameter 'args')
+Error: --config requires a configuration filename argument
+Error: --depth requires a heading depth argument
+Error: --depth requires an integer between 1 and 6 for a heading depth argument
+Error: --enable requires a comma-separated list of rule ids
 Error: --enable cannot switch rule 'bullet'; it is always applied
 Error: Rule 'line-length' cannot be named by both --enable and --disable
 ```
 
 A configuration file name that starts with a dash is taken for another option and rejected; write `./-name.yaml`
-instead. Problems in the configuration itself are different: they are reported as `config-error` lines (see
-*Configuration*). These failures let automated scripts and CI/CD pipelines detect misconfiguration automatically.
+instead. For the other options, a value that is one of LintMark's own options (for example `--log --silent`) is reported
+as a missing value instead of being used as the value. Problems in the configuration itself are different: they are
+reported as `config-error` lines (see *Configuration*). These failures let automated scripts and CI/CD pipelines detect
+misconfiguration automatically.
 
 ## Command-Line Options
 

@@ -28,6 +28,9 @@ and needs no network or external service.
 - The current directory is the same after the run as before it.
 - A results file with a `.trx` extension is a valid TRX file and one with an `.xml` extension is a JUnit file.
 - An unsupported results extension produces no file.
+- Every row of the information table has the same width.
+- A results file in a missing folder is written, and a results folder that cannot be created is an error with exit
+  status 1.
 
 ### Test Scenarios
 
@@ -48,6 +51,12 @@ self-tests.
 
 **An XML results file is written**: Requesting an `.xml` results file creates it.
 
+**The information table has one width**: The header, separator and five value rows of the information table all
+have the same length (`Validation_Run_InformationTable_AllRowsHaveSameWidth`).
+
+**A results file in a missing folder is written**: The missing folders are created and the TRX file is written with
+exit status 0 (`Validation_Run_WithResultsFileInMissingFolder_WritesFile`).
+
 **The heading depth is honored**: With a depth of two the summary is headed by a second-level heading
 (`Validation_Run_DepthTwo_HeadsTheSummaryAtThatDepth`).
 
@@ -61,3 +70,7 @@ N/A - the self-validation has no numeric or size limits.
 
 **An unsupported results format writes no file**: A results file with another extension is not created and an
 error is written to the context.
+
+**A results folder that cannot be created is an error**: When an existing file stands where the folder of the results
+file must be, `Error: Failed to write results file:` is written and the exit status is 1
+(`Validation_Run_WithResultsFolderBlockedByFile_ReportsError`).

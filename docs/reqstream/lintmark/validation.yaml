@@ -19,6 +19,7 @@ sections:
               external test setup, and to place the report under the headings of their own documents.
             tests:
               - Validation_Run_WithSilentContext_PrintsSummary
+              - Validation_Run_InformationTable_AllRowsHaveSameWidth
               - Validation_Run_DepthTwo_HeadsTheSummaryAtThatDepth
               - Validation_Run_WithSilentContext_ExitCodeIsZero
               - Validation_Run_NullContext_ThrowsArgumentNullException
@@ -40,15 +41,19 @@ sections:
           - id: LintMark-Validation-ResultsFile
             title: >-
               The Validation unit shall write the self-test results to the file named by the results option as a
-              TRX file for the extension .trx and as a JUnit XML file for the extension .xml.
+              TRX file for the extension .trx and as a JUnit XML file for the extension .xml, creating the missing
+              folders of the file, and shall report a folder that cannot be created as an error with exit status 1.
             justification: |
-              Qualification evidence is collected by tools that read the standard TRX and JUnit formats.
+              Qualification evidence is collected by tools that read the standard TRX and JUnit formats, and CI
+              pipelines commonly write it into a folder that a later step collects.
             children:
               - LintMark-OTS-TestResults-Trx
               - LintMark-OTS-TestResults-JUnit
             tests:
               - Validation_Run_WithTrxResultsFile_WritesTrxFile
               - Validation_Run_WithXmlResultsFile_WritesXmlFile
+              - Validation_Run_WithResultsFileInMissingFolder_WritesFile
+              - Validation_Run_WithResultsFolderBlockedByFile_ReportsError
 
           - id: LintMark-Validation-ResultsFormatError
             title: >-

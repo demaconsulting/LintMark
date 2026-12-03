@@ -163,6 +163,19 @@ reviews:
       - "src/**/SelfTest/Validation.cs"
       - "test/**/SelfTest/ValidationTests.cs"
 
+  # LintMark - PathHelpers
+  - id: LintMark-PathHelpers
+    title: Review that LintMark PathHelpers Implementation is Correct
+    context:
+      - docs/design/lintmark.md
+      - docs/reqstream/lintmark.yaml
+    paths:
+      - "docs/reqstream/lintmark/path-helpers.yaml"
+      - "docs/design/lintmark/path-helpers.md"
+      - "docs/verification/lintmark/path-helpers.md"
+      - "src/**/Utilities/PathHelpers.cs"
+      - "test/**/Utilities/PathHelpersTests.cs"
+
   # LintMark - Configuration
   - id: LintMark-Configuration
     title: Review that LintMark Configuration Satisfies Subsystem Requirements

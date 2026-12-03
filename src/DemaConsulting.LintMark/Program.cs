@@ -20,8 +20,10 @@
 
 using System.Reflection;
 using DemaConsulting.LintMark.Cli;
+using DemaConsulting.LintMark.Document;
 using DemaConsulting.LintMark.Engine;
 using DemaConsulting.LintMark.SelfTest;
+using YamlDotNet.Core;
 
 namespace DemaConsulting.LintMark;
 
@@ -65,10 +67,10 @@ internal static class Program
     ///         <see cref="Context.Create"/> would take it for a path. Its exit code is returned as is.
     ///     </para>
     ///     <para>
-    ///         <see cref="ArgumentException"/> and <see cref="InvalidOperationException"/> are treated as
-    ///         expected errors: their messages are written to stderr and exit code 1 is returned without
-    ///         a stack trace. Any other exception is written to stderr and then re-thrown so that the
-    ///         runtime can record it in event logs.
+    ///         Expected failures (see <see cref="IsExpectedError"/>) have their messages written to
+    ///         stderr as <c>Error: {message}</c>, and exit code 1 is returned without a stack trace. Any
+    ///         other exception is written to stderr and then re-thrown so that the runtime can record it
+    ///         in event logs.
     ///     </para>
     /// </remarks>
     public static int Main(string[] args)
@@ -90,15 +92,9 @@ internal static class Program
             // Return the exit code from the context
             return context.ExitCode;
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (IsExpectedError(ex))
         {
-            // Print expected argument exceptions and return error code
-            Console.Error.WriteLine($"Error: {ex.Message}");
-            return 1;
-        }
-        catch (InvalidOperationException ex)
-        {
-            // Print expected operation exceptions and return error code
+            // Print expected failures (bad arguments, file or data problems) and return error code
             Console.Error.WriteLine($"Error: {ex.Message}");
             return 1;
         }
@@ -109,6 +105,33 @@ internal static class Program
             throw;
         }
     }
+
+    /// <summary>
+    ///     Determines whether an exception is an expected failure that is reported as a plain error.
+    /// </summary>
+    /// <param name="ex">The exception that reached <see cref="Main"/>. Must not be null.</param>
+    /// <returns>
+    ///     <see langword="true"/> for argument and operation errors, file-system errors
+    ///     (<see cref="IOException"/> and its subclasses, <see cref="UnauthorizedAccessException"/>), bad-data
+    ///     errors (<see cref="FormatException"/>, <see cref="InvalidDataException"/>), and the errors of the
+    ///     parsers the tool uses (<see cref="YamlException"/> from YamlDotNet and
+    ///     <see cref="SourceDocumentException"/> from reading a Markdown or configuration file);
+    ///     otherwise <see langword="false"/>.
+    /// </returns>
+    /// <remarks>
+    ///     These failures come from what the user supplied (arguments, files, data), so a one-line
+    ///     <c>Error:</c> message and exit code 1 serve the user better than a stack trace and a runtime
+    ///     crash code. LintMark uses no network, so no HTTP exception is listed. Stateless and thread-safe.
+    /// </remarks>
+    internal static bool IsExpectedError(Exception ex) =>
+        ex is ArgumentException
+            or InvalidOperationException
+            or IOException
+            or UnauthorizedAccessException
+            or FormatException
+            or InvalidDataException
+            or YamlException
+            or SourceDocumentException;
 
     /// <summary>
     ///     Runs the program logic based on the provided context.

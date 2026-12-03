@@ -5,7 +5,7 @@
 ## Architecture
 
 LintMark is a .NET command-line tool (command `lintmark`, packaged as a .NET tool) that lints Markdown files and, on
-request, rewrites them into a canonical form. The system consists of four units that sit directly under it and five
+request, rewrites them into a canonical form. The system consists of five units that sit directly under it and five
 subsystems:
 
 - `Program` (unit): the entry point; hands the `help` command to `HelpCommand`, otherwise dispatches version, help,
@@ -13,6 +13,7 @@ subsystems:
 - `Context` (unit): parses the command line and owns all console and log output and the exit code.
 - `HelpCommand` (unit): the built-in `help` command, answered from help cards embedded in the assembly.
 - `Validation` (unit): the built-in self-validation (`--validate`).
+- `PathHelpers` (unit): creates the missing folders of an output file (the log and results files) before it is written.
 - `Configuration` (subsystem): the settings model, `.lintmark.yaml` loading, and `.editorconfig` resolution.
 - `Document` (subsystem): decoding, parsing, suppression comments, and text-width measurement.
 - `Linting` (subsystem): the rule registry, the diagnostic model, and the lint-only rules.
@@ -67,8 +68,8 @@ parallel. Subsystem relationships are detailed in the subsystem designs; see *En
   command* below). A path is a file, directory, glob, or `!` exclude. Options:
   `-v/--version`, `-?/-h/--help`, `--check` (default), `--fix`, `--diff`, `--config <file>`, `--no-config`,
   `--enable <ids>`, `--disable <ids>`, `--silent`, `--validate`, `--results <file>` (also spelled `--result`),
-  `--depth <n>`, and `--log <file>`. Contradictory combinations are rejected (see *Context Design*). Argument errors
-  are found before `--silent` and `--log` take effect, so they are always printed and never logged.
+  `--depth <n>`, and `--log <file>`. Contradictory combinations are rejected (see *Context Design*). How errors
+  follow `--silent` and `--log` is stated once below, under *Errors, `--silent`, and `--log`*.
 - **Help command** (in and out): `lintmark help` prints the topic index and `lintmark help <topic>` prints a topic
   card with its examples, answered from help cards embedded in the tool assembly; HelpCards adds `--example`,
   `--search`, and `--json`. The exit code is 0 for success, 2 for a wrong help argument or an unknown topic, and 70
@@ -84,13 +85,17 @@ parallel. Subsystem relationships are detailed in the subsystem designs; see *En
   message.
 - **Standard output** (out): banner, help, version, the `--diff` unified diff, and the self-validation report;
   suppressed by `--silent`.
-- **Log file** (out): `--log <file>` receives the same lines as the console.
+- **Log file** (out): `--log <file>` receives the same lines as the console. Missing folders of the path are created.
 - **Results file** (out): `--results <file>` (or `--result <file>`) receives the self-validation results as TRX
-  (`.trx`) or JUnit (`.xml`).
+  (`.trx`) or JUnit (`.xml`). Missing folders of the path are created.
 - **Exit code** (out): 0 when no finding, problem, or error was reported, 1 otherwise (including an invalid command
   line); the `help` command has its own exit codes (see *Help command*). The one exception is an unexpected internal
   error: `Program` writes `Unexpected error: ...` to standard error
   and re-throws it, so the process ends with the failure code of the runtime.
+- **Errors, `--silent`, and `--log`**: argument errors, and a log file or log folder that cannot be opened or
+  created, are found before the context exists, so they are always printed to standard error as `Error: ...` and
+  never logged. Every later error, such as a finding or a results file that cannot be written, goes through the
+  context, so `--silent` hides it and `--log` records it. The exit code is 1 either way.
 
 Rule identifiers are kebab-case names with legacy rule-number aliases (such as `MD013`) accepted wherever a rule is
 named.
@@ -151,5 +156,5 @@ Engine: discover files (FileDiscovery)
 - Encoding: UTF-8 input and output; a byte order mark and the dominant line ending are preserved unless configured.
 - Security: no network access; Markdown files are only read and written within the paths selected by the user, and the
   tool otherwise reads only the configuration files it discovers or is given and writes only the `--log` and
-  `--results` files it is given.
+  `--results` files it is given, creating their missing folders.
 - Side effects: a run without `--fix` writes no Markdown file.
