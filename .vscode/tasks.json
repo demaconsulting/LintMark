@@ -101,12 +101,10 @@
     },
     {
       "label": "lint yaml",
-      "command": "${workspaceFolder}/.venv/bin/yamllint",
-      "windows": {
-        "command": "${workspaceFolder}/.venv/Scripts/yamllint.exe"
-      },
+      "command": "dotnet",
       "type": "shell",
       "args": [
+        "yamllint",
         "."
       ],
       "problemMatcher": [],
