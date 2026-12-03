@@ -454,16 +454,31 @@ jobs:
           name: packages-windows-latest
           path: ${{ runner.temp }}/lintmark-packages
 
+      # The install uses a temporary nuget.config whose only source is the downloaded artifact (<clear/> removes
+      # nuget.org and every other configured feed), so it can only install the package this run built.
+      # textlint:ignore configfile (the 'dotnet tool install' option name)
       - name: Install built LintMark from package
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           PACKAGES="${RUNNER_TEMP}/lintmark-packages"
-          echo "Installing package version ${{ inputs.version }} from: ${PACKAGES}"
           TOOL_DIR="${RUNNER_TEMP}/lintmark-tool"
+          NUGET_CONFIG="${RUNNER_TEMP}/lintmark-nuget.config"
+          cat > "${NUGET_CONFIG}" <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="lintmark-artifact" value="${PACKAGES}" />
+            </packageSources>
+          </configuration>
+          EOF
+          echo "Installing package version ${VERSION} from: ${PACKAGES} (only source)"
           dotnet tool install \
             --tool-path "${TOOL_DIR}" \
-            --add-source "${PACKAGES}" \
-            --version ${{ inputs.version }} \
+            --configfile "${NUGET_CONFIG}" \
+            --version "${VERSION}" \
             DemaConsulting.LintMark
           if [ "${RUNNER_OS}" = "Windows" ]; then
             echo "LINTMARK_EXE=${TOOL_DIR}/lintmark.exe" >> "${GITHUB_ENV}"
