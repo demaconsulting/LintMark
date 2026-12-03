@@ -4,7 +4,9 @@
 #   Applies the available auto-fixers with progress output. A fixer run always exits 0.
 #   Run this after making changes to automatically handle formatting
 #   so agents and developers do not need to respond to lint output.
-#   Handles: dotnet format, LintMark (markdown), YamlLint (YAML).
+#   Handles: dotnet format, LintMark (markdown; this repository's own tool, built from the working tree),
+#   YamlLint (YAML). If the working tree does not compile, the markdown fixer says so and is skipped; the
+#   other fixers still run and the script still exits 0.
 #
 # USAGE:
 #   pwsh ./fix.ps1 -Help                      Print the usage text and exit 0
@@ -14,8 +16,9 @@
 #                                             YamlLint, LintMark, and dotnet format are limited to the changed,
 #                                             still-existing .yml/.yaml, .md, and .cs files (minus configured
 #                                             ignores) unless their configuration changed (.yamllint.yaml or
-#                                             the tool manifest; .lintmark.yaml or .editorconfig; project or
-#                                             build files) or more than 200 files changed: then the whole repository
+#                                             the tool manifest; .lintmark.yaml, .editorconfig, or the LintMark
+#                                             sources; project or build files) or more than 200 files changed: then
+#                                             the whole repository
 #   pwsh ./fix.ps1 -Check lintmark,format     Only the named fixers, in full; with -Changed, only when their
 #                                             inputs changed, and then limited as above
 #   Add -DryRun to any scope to print which fixers would run without running them.
@@ -187,10 +190,15 @@ if ($Changed) {
             $inputsChanged.yamllint = $false
         }
 
-        # LintMark: changed Markdown files; the whole repository when .lintmark.yaml or .editorconfig changed.
+        # LintMark: changed Markdown files; the whole repository when .lintmark.yaml or .editorconfig changed, or when
+        # an input of the self-hosted tool changed (its sources, global.json, MSBuild props/targets, nuget.config),
+        # because a changed formatter can reformat any file.
         # The 'ignore' (and 'exclude') globs of .lintmark.yaml are applied here so explicit paths cannot bypass them.
         if (Test-AnyMatch $files '(^|/)\.lintmark\.yaml$|(^|/)\.editorconfig$') {
             $fixReason.lintmark = '.lintmark.yaml or .editorconfig changed'
+        } elseif (Test-AnyMatch $files ('^src/DemaConsulting\.LintMark/|^global\.json$' +
+                '|^Directory\.(Build|Packages)\.(props|targets)$|^nuget\.config$')) {
+            $fixReason.lintmark = 'the LintMark tool or its build inputs changed'
         } elseif (Test-AnyMatch $files '\.md$') {
             $lintMarkIgnore = @(Get-YamlList '.lintmark.yaml' 'ignore') + @(Get-YamlList '.lintmark.yaml' 'exclude')
             $scope = Get-ScopedFiles $files '\.md$' $lintMarkIgnore
@@ -277,20 +285,30 @@ if ($run.yamllint) {
 }
 
 # --- Markdown Auto-Fix ---
+# Builds this repository's own LintMark tool from the working tree (self-hosting) and runs 'lintmark --fix' with it.
+# If the working tree does not compile, only this fixer is skipped, with a clear message and the first build errors;
+# the script still exits 0 (build.ps1 and lint.ps1 report the failure).
 if ($run.lintmark) {
     $markdownFiles = $fixFiles.lintmark
     if ($markdownFiles.Count -gt 0) { Write-Host "Fixing: markdown ($($markdownFiles.Count) changed files)..." }
     else { Write-Host "Fixing: markdown..." }
-    dotnet tool restore > $null 2>&1
-    if ($LASTEXITCODE -eq 0) {
-        if ($markdownFiles.Count -gt 0) {
-            for ($i = 0; $i -lt $markdownFiles.Count; $i += $batchSize) {
-                $batch = @($markdownFiles[$i..([Math]::Min($i + $batchSize, $markdownFiles.Count) - 1)])
-                dotnet lintmark --fix @batch 2>$null
-            }
-        } else {
-            dotnet lintmark --fix 2>$null
+    $lintMarkProject = 'src/DemaConsulting.LintMark'
+    $buildOutput = @(dotnet build $lintMarkProject -c Release -f net10.0 --nologo -v quiet 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "  WARNING: markdown fixer SKIPPED - the working tree does not compile, so LintMark could not be built."
+        Write-Host "  No Markdown file was fixed. Fix the build errors (pwsh ./build.ps1 -Changed) and run fix.ps1 again."
+        $repoRoot = (Get-Location).Path + [IO.Path]::DirectorySeparatorChar
+        $buildErrors = @($buildOutput | ForEach-Object { "$_" } | Where-Object { $_ -match ': error ' } |
+                ForEach-Object { ($_ -replace '\s+\[[^\]]+\]$', '').Replace($repoRoot, '') } | Select-Object -Unique)
+        $buildErrors | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }
+        if ($buildErrors.Count -gt 10) { Write-Host "  ... and $($buildErrors.Count - 10) more build errors." }
+    } elseif ($markdownFiles.Count -gt 0) {
+        for ($i = 0; $i -lt $markdownFiles.Count; $i += $batchSize) {
+            $batch = @($markdownFiles[$i..([Math]::Min($i + $batchSize, $markdownFiles.Count) - 1)])
+            dotnet run --project $lintMarkProject -c Release -f net10.0 --no-build -- --fix @batch 2>$null
         }
+    } else {
+        dotnet run --project $lintMarkProject -c Release -f net10.0 --no-build -- --fix 2>$null
     }
 } else {
     Write-Host "Fixing: markdown... skipped ($($skipReason.lintmark))"

@@ -40,6 +40,7 @@ jobs:
       # === CAPTURE TOOL VERSIONS ===
       # This section captures the versions of all tools used in the build process.
       # Downstream projects: Add any additional tools to capture here.
+      # LintMark is not captured: the build notes already record the version being built.
 
       - name: Capture tool versions
         shell: bash
@@ -48,7 +49,7 @@ jobs:
           echo "Capturing tool versions..."
           dotnet versionmark --capture --job-id "quality" \
             --output "artifacts/versionmark-quality.json" -- \
-            dotnet git versionmark textlint lintmark yamllint
+            dotnet git versionmark textlint yamllint
           echo "✓ Tool versions captured"
 
       # === CAPTURE OTS SELF-VALIDATION RESULTS ===
@@ -78,9 +79,11 @@ jobs:
       # This section runs the linting and quality checks for the project.
       # Downstream projects: Add any additional quality check steps here.
 
+      # LintMark checks this repository's Markdown with the tool built by this run, so its check is left out here
+      # (before the tool's tests and self-validation) and runs in the build-docs job instead.
       - name: Run linters
         shell: pwsh
-        run: ./lint.ps1 -All
+        run: ./lint.ps1 -All -Skip lintmark
 
       # === UPLOAD ARTIFACTS ===
       # This section uploads all generated artifacts for use by downstream jobs.
@@ -427,12 +430,55 @@ jobs:
       contents: read
 
     steps:
-      # === CHECKOUT AND DOWNLOAD ARTIFACTS ===
-      # This section retrieves the code and all necessary artifacts from previous jobs.
-      # Downstream projects: Add any additional artifact downloads here.
+      # === CHECKOUT ===
+      # This section retrieves the code.
 
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      # === SELF-HOSTED MARKDOWN LINT ===
+      # LintMark checks its own repository with the package this run built, never an earlier release.
+      # This job needs the build and integration-test jobs, so the package has passed its unit tests and
+      # self-validation before it is used; the quality-checks job leaves this check out (lint.ps1 -Skip lintmark).
+      # The check runs before the job artifacts are downloaded so it sees only the checked-out repository. The
+      # tool is installed into an explicit folder and invoked by full path.
+
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-windows-latest
+          path: ${{ runner.temp }}/lintmark-packages
+
+      - name: Install built LintMark from package
+        shell: bash
+        run: |
+          PACKAGES="${RUNNER_TEMP}/lintmark-packages"
+          echo "Installing package version ${{ inputs.version }} from: ${PACKAGES}"
+          TOOL_DIR="${RUNNER_TEMP}/lintmark-tool"
+          dotnet tool install \
+            --tool-path "${TOOL_DIR}" \
+            --add-source "${PACKAGES}" \
+            --version ${{ inputs.version }} \
+            DemaConsulting.LintMark
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            echo "LINTMARK_EXE=${TOOL_DIR}/lintmark.exe" >> "${GITHUB_ENV}"
+          else
+            echo "LINTMARK_EXE=${TOOL_DIR}/lintmark" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Lint Markdown with built LintMark
+        shell: bash
+        run: >
+          "${LINTMARK_EXE}"
+
+      # === DOWNLOAD ARTIFACTS ===
+      # This section retrieves all necessary artifacts from previous jobs.
+      # Downstream projects: Add any additional artifact downloads here.
 
       - name: Download all job artifacts
         uses: actions/download-artifact@v8
@@ -446,17 +492,13 @@ jobs:
       # This section installs all required dependencies and tools for document generation.
       # Downstream projects: Add any additional dependency installations here.
 
-      - name: Setup dotnet
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.x
-
       - name: Restore Tools
         run: dotnet tool restore
 
       # === CAPTURE TOOL VERSIONS ===
       # This section captures the versions of all tools used in the build process.
       # Downstream projects: Add any additional tools to capture here.
+      # LintMark is not captured: the build notes already record the version being built.
 
       - name: Capture tool versions for build-docs
         shell: bash
@@ -466,7 +508,7 @@ jobs:
           dotnet versionmark --capture --job-id "build-docs" \
             --output "artifacts/versionmark-build-docs.json" -- \
             dotnet git pandoc weasyprint sarifmark sonarmark reqstream \
-            buildmark versionmark reviewmark fileassert textlint lintmark sysml2tools canvasnet
+            buildmark versionmark reviewmark fileassert textlint sysml2tools canvasnet
           echo "✓ Tool versions captured"
 
       # === PREPARE DOCUMENT OUTPUT ===

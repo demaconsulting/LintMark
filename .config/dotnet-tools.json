@@ -92,13 +92,6 @@
       ],
       "rollForward": false
     },
-    "demaconsulting.lintmark": {
-      "version": "0.1.0-beta.4",
-      "commands": [
-        "lintmark"
-      ],
-      "rollForward": false
-    },
     "demaconsulting.canvasnet.tool": {
       "version": "0.2.0-beta.16",
       "commands": [
