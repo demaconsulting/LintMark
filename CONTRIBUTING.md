@@ -272,6 +272,29 @@ pwsh ./fix.ps1 -All
 pwsh ./lint.ps1 -All
 ```
 
+#### Checking This Repository with LintMark
+
+LintMark checks and formats its own Markdown with `.lintmark.yaml`, using the tool built from this repository's
+working tree and never an earlier release of it. `lint.ps1` and `fix.ps1` build `src/DemaConsulting.LintMark`
+(Release, `net10.0`) and run it from the build output:
+
+```pwsh
+pwsh ./lint.ps1 -Check lintmark   # check
+pwsh ./fix.ps1 -Check lintmark    # format
+```
+
+If the working tree does not compile, `lint.ps1` fails the markdown check, while `fix.ps1` prints a warning with the
+first build errors, skips only the markdown fixer, and still exits 0. To run the built tool directly after a Release
+build:
+
+```pwsh
+dotnet run --project src/DemaConsulting.LintMark --configuration Release --framework net10.0 --no-build -- --fix
+```
+
+In CI the quality-checks job runs `lint.ps1 -All -Skip lintmark`, because the tool has not been built and tested yet at
+that point. The build-docs job, which runs after the unit tests and the self-validation of every integration-test job
+have passed, installs the tool package built by the same run and checks the repository with it.
+
 ### 3. Code Coverage
 
 Maintain or improve code coverage. Use the `--collect "XPlat Code Coverage"` option when running tests.
