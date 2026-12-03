@@ -75,9 +75,12 @@
     },
     {
       "label": "lint markdown",
-      "command": "dotnet",
+      "detail": "Builds and runs this repository's own LintMark tool, as lint.ps1 does",
+      "command": "pwsh",
       "type": "shell",
       "args": [
+        "./lint.ps1",
+        "-Check",
         "lintmark"
       ],
       "problemMatcher": [],

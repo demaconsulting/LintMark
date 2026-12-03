@@ -61,7 +61,9 @@ yet cover something.
 - **`.editorconfig`** - Code formatting rules
 - **`.clang-format`** - C/C++ formatting (if applicable)
 - **`.textlint.yaml`** - Spell-check configuration and technical term dictionary (TextLint)
-- **`.lintmark.yaml`** - Markdown formatting rules (LintMark)
+- **`.lintmark.yaml`** - Markdown formatting rules, checked and fixed by the LintMark built from this repository's
+  working tree (`pwsh ./lint.ps1 -Check lintmark`, `pwsh ./fix.ps1 -Check lintmark`; for its help run
+  `dotnet run --project src/DemaConsulting.LintMark -f net10.0 -- help`)
 - **`.yamllint.yaml`** - YAML lint rules (`dotnet yamllint`; see `dotnet yamllint help`)
 - **`.reviewmark.yaml`** - File review definitions and tracking
 - **`nuget.config`** - NuGet package sources (if .NET)
@@ -142,8 +144,11 @@ Full lint compliance is a **pre-PR step**: invoke the lint-fix agent once before
 
 ## CI Quality Tools
 
-CI runs `lint.ps1 -All` which checks: lintmark, textlint, yamllint, dotnet format,
-reqstream, versionmark, reviewmark, and sysml2tools.
+CI runs `lint.ps1 -All -Skip lintmark` which checks: textlint, yamllint, dotnet format, reqstream, versionmark,
+reviewmark, and sysml2tools. The lintmark check runs later, in the build-docs job, with the package the run built,
+after its unit tests and self-validation pass (`lint.ps1 -All` runs every check locally, lintmark included). Locally,
+`lint.ps1` and `fix.ps1` build LintMark from the working tree; if it does not compile, `fix.ps1` says so, skips only
+the markdown fixer, and still exits 0.
 
 # Efficient Validation (ALL Agents)
 

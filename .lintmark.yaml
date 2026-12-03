@@ -2,8 +2,9 @@
 # Markdown Linting and Formatting Configuration (LintMark)
 #
 # PURPOSE:
-# - Checks and formats all Markdown files with 'dotnet lintmark' (lint.ps1) and
-#   'dotnet lintmark --fix' (fix.ps1)
+# - Checks and formats all Markdown files with the LintMark tool built from this repository's working
+#   tree, never an earlier release: 'pwsh ./lint.ps1 -Check lintmark' checks and
+#   'pwsh ./fix.ps1 -Check lintmark' formats
 #
 # DO NOT MODIFY: These settings represent coding standards. If files fail linting,
 # fix the files rather than relaxing the rules.

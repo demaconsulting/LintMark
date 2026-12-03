@@ -85,6 +85,11 @@ consumed as command-line programs, either as pinned .NET tools run through `dotn
 their outputs (reports, documents, TRX files) are the interface. Failures of an OTS item surface as a failed build or
 a failed lint step; the tool never continues silently with a missing or broken OTS result.
 
+LintMark itself is not an OTS item of its own pipeline: the Markdown of this repository is checked and formatted with
+the tool built from the same source, never with an earlier release. `lint.ps1` and `fix.ps1` build it from the working
+tree, and CI checks the repository in the build-docs job with the package built by the same run, after its unit tests
+and self-validation have passed. The version used is therefore the version being built, which the build notes record.
+
 ## Qualification Strategy
 
 Runtime libraries are qualified by integration tests in the dedicated OTS test project, which exercise every feature
