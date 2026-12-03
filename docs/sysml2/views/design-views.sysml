@@ -43,4 +43,9 @@ package LintMarkDesignViews {
     view InlineView {
         expose InlineSubsystem;
     }
+
+    view ToolchainView : InterconnectionView {
+        expose OtsTools::Toolchain;
+        filter not (@SysML::Documentation);
+    }
 }

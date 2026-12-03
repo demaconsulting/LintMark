@@ -8,34 +8,49 @@ OTS items are third-party tools and libraries consumed by the project. This docu
 usage design for each item. The internal design of OTS items is out of scope; only how this project integrates and
 uses each item is documented. The OTS items fall into two groups:
 
-- **Runtime libraries** that are part of the shipped tool: Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig,
-  TestResults, and HelpCards. They are modeled as parts in the SysML2 model and are referenced by the local software
-  items that use them.
-- **Build and pipeline tools** used to build, verify, and document the tool: BuildMark, FileAssert, Pandoc, ReqStream,
-  ReviewMark, SarifMark, SonarMark, SysML2Tools, VersionMark, WeasyPrint, and xUnit. They are not part of the shipped
-  tool.
+- **Runtime OTS** libraries that are part of the shipped tool: Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig,
+  TestResults, and HelpCards. They are modeled in `docs/sysml2/model/ots.sysml` as parts of the LintMark system and
+  are referenced by the local software items that use them. Their pages are in `docs/design/ots/`.
+- **OTS tools** used to build, test, lint, and document the tool: BuildMark, CanvasNet, FileAssert, Pandoc,
+  ReqStream, ReviewMark, SarifMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, WeasyPrint, xUnit,
+  and YamlLint. They never ship; they are modeled in `docs/sysml2/model/tools.sysml` as parts of the `Toolchain`
+  (rendered as `ToolchainView`), and their pages are in `docs/design/ots/tools/`.
+
+![OTS Tools](ToolchainView.svg)
+
+The lint and fix scripts also run the previous release of LintMark itself from the tool manifest. That is this
+repository's own package, not an OTS item, so it is not modeled here.
 
 ## OTS Items
 
 The following OTS items have integration design documentation:
 
+Runtime OTS:
+
+- EditorConfig - editor settings (`.editorconfig`) library
+- FileSystemGlobbing - glob pattern matching library
+- HelpCards - built-in help library
+- Markdig - Markdown parsing library
+- TestResults - TRX and JUnit result file library
+- YamlDotNet - YAML parsing library
+
+OTS tools:
+
 - BuildMark - build-notes documentation tool
-- EditorConfig - editor settings (`.editorconfig`) library (runtime)
+- CanvasNet - diagram rendering Pandoc filter and image tool
 - FileAssert - document assertion tool
-- FileSystemGlobbing - glob pattern matching library (runtime)
-- HelpCards - built-in help library (runtime)
-- Markdig - Markdown parsing library (runtime)
 - Pandoc - Markdown-to-HTML conversion tool
 - ReqStream - requirements traceability tool
 - ReviewMark - file review enforcement tool
 - SarifMark - SARIF report conversion tool
 - SonarMark - SonarCloud quality report tool
+- SonarScanner - SonarCloud analysis submission tool
 - SysML2Tools - architecture model validation and diagram rendering tool
-- TestResults - TRX and JUnit result file library (runtime)
+- TextLint - spell-checking tool
 - VersionMark - tool-version documentation tool
 - WeasyPrint - HTML-to-PDF conversion tool
 - xUnit - unit-testing framework
-- YamlDotNet - YAML parsing library (runtime)
+- YamlLint - YAML lint and auto-fix tool
 
 ## Selection Criteria
 
@@ -73,12 +88,13 @@ a failed lint step; the tool never continues silently with a missing or broken O
 ## Qualification Strategy
 
 Runtime libraries are qualified by integration tests in the dedicated OTS test project, which exercise every feature
-listed in the item's integration design against the packages directly. The exception is HelpCards, which is qualified
-by the help tests of the tool itself: they use the real package with the cards that the tool ships, which is the only
-configuration in which its features are used. Pipeline tools are qualified by their own
-self-validation results, saved as TRX files and traced to the OTS requirements by ReqStream, and by FileAssert
-assertions on the documents they produce. Before a version upgrade is accepted, the vendor release notes are read, the
-OTS tests and self-validations are re-run, and the integration design is updated when a feature it lists has changed.
+listed in the item's integration design against the packages directly. The exception is HelpCards, which is qualified by
+the help tests of the tool itself: they use the real package with the cards that the tool ships, which is the only
+configuration in which its features are used. OTS tools are qualified by their own self-validation results, saved as TRX
+files and traced to the OTS requirements by ReqStream, and by FileAssert assertions on the documents they produce.
+SonarScanner has no self-validation, so FileAssert checks the analysis task file it writes after submitting the
+analysis. Before a version upgrade is accepted, the vendor release notes are read, the OTS tests and self-validations
+are re-run, and the integration design is updated when a feature it lists has changed.
 
 ## References
 

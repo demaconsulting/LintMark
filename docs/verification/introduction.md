@@ -55,9 +55,9 @@ This document covers the verification design for the following software items.
 
 **OTS items:**
 
-- **Runtime libraries**: EditorConfig, FileSystemGlobbing, HelpCards, Markdig, TestResults, and YamlDotNet
-- **Tools**: BuildMark, FileAssert, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark, SysML2Tools, VersionMark,
-  WeasyPrint, and xUnit
+- **Runtime OTS**: EditorConfig, FileSystemGlobbing, HelpCards, Markdig, TestResults, and YamlDotNet
+- **OTS tools**: BuildMark, CanvasNet, FileAssert, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark, SonarScanner,
+  SysML2Tools, TextLint, VersionMark, WeasyPrint, xUnit, and YamlLint
 
 The following topics are out of scope:
 
@@ -126,6 +126,7 @@ OTS items have parallel artifacts in:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml` (kebab-case)
 - Verification: `docs/verification/ots/{ots-name}.md` (kebab-case)
+- OTS tools use the same paths under an `ots/tools/` subfolder
 - Tests (when no other evidence exists): `test/OtsSoftwareTests/{OtsName}Tests.cs` (PascalCase for C#)
 
 Review-sets: defined in `.reviewmark.yaml`

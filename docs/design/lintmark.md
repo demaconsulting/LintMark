@@ -106,8 +106,9 @@ Runtime OTS items consumed by the shipped tool:
 - TestResults: TRX and JUnit writing for self-validation (see *TestResults*).
 - HelpCards: the built-in `help` command and its help cards (see *HelpCards*).
 
-Build-time and pipeline tools are described in *OTS Software Integration Design*. The local items depend on each
-other as described in the subsystem and unit designs.
+LintMark consumes no Shared Packages. OTS tools never ship, so they are not dependencies of the system; they are
+parts of the `Toolchain` described in *OTS Software Integration Design*. The local items depend on each other as
+described in the subsystem and unit designs.
 
 ## Risk Control Measures
 
