@@ -82,35 +82,68 @@ examples:
     content: '{{tool}} help command-line'
     expect: '--fix'
 ---
-{{tool}} {{version}} is a .NET tool.
-It checks Markdown files against a canonical form and rewrites them on request.
+{{tool}} checks Markdown files against a canonical form, reports each place
+that differs, and rewrites the files on request.
 
-1. **Install it.** The tool needs the .NET 10 SDK or later. For a
-   repository or CI, install it as a local tool. Run the commands
-   that [[#install-local]] prints once, without
-   `dotnet new tool-manifest` when `.config/dotnet-tools.json` exists, and
-   commit that file. In GitHub Actions, copy the steps that
-   [[#ci-steps]] prints. They set up .NET 10 with
-   `actions/setup-dotnet`, run `dotnet tool restore`, and then check
-   every `*.md` file with `dotnet {{tool}} --check`. For one machine,
-   install it globally and run it as `{{tool}}`:
+1. Install it in your repository as a local tool (needs the .NET 10 SDK or
+   later). A local tool runs as `dotnet {{tool}}`, as in every command below:
 
-   ```bash
-   dotnet tool install -g DemaConsulting.LintMark
+   ```shell
+   dotnet new tool-manifest
+   dotnet tool install --local DemaConsulting.LintMark
    ```
 
-2. **Check it.** The command that [[#version]] prints shows the version.
-3. **Check a file.** Save the file that [[#notes]] prints as
-   `notes.markdown`. The command from [[#check]] reports each place that
-   differs, as `path:line:col: rule-id message`, and exits 1. Without
-   paths, the tool checks every `*.md` file below the current folder; a
-   file that you name is checked whatever its extension.
-4. **Preview and fix.** The command from [[#diff]] prints what `--fix`
-   would change and writes nothing. The command from [[#fix]] rewrites
-   the file, reports what remains, and exits 0 when nothing does.
+   Skip `dotnet new tool-manifest` when .config/dotnet-tools.json already
+   exists, and commit that file.
 
-[[command-line]] lists every option, and
-[[configuration]] shows the `.lintmark.yaml` file that changes the
-settings. Print any help topic with `{{tool}} help <topic>`, as in the
-command that [[#topic]] prints. Add `--search <words>` to find a topic,
-and `--json` to get any help answer as JSON.
+2. Check that it runs. This prints the version:
+
+   ```shell
+   dotnet {{tool}} --version
+   ```
+
+3. Check a file. Save a Markdown file with a list that needs fixing as
+   notes.markdown (full file: [[#notes]]), then check it. Each place that
+   differs prints as `path:line:col: rule-id message`, and the run exits 1:
+
+   ```shell
+   dotnet {{tool}} notes.markdown
+   ```
+
+4. Preview the fixes, then apply them. --diff prints what --fix would change
+   and writes nothing. --fix rewrites the file, reports what remains, and
+   exits 0 when nothing does:
+
+   ```shell
+   dotnet {{tool}} --diff notes.markdown
+   dotnet {{tool}} --fix notes.markdown
+   ```
+
+Without paths, the tool checks every `*.md` file below the current folder; a
+file that you name is checked whatever its extension (more in
+[[command-line]]). A .lintmark.yaml file changes the settings (more in
+[[configuration]]).
+
+The other topics write commands as `{{tool}} ...`, the global form; with a
+local tool, start them with `dotnet {{tool}}`. Print any topic with
+`{{tool}} help TOPIC`, find one with `{{tool}} help --search WORDS`, and add
+--json to get any help answer as JSON.
+
+## CI and global installs
+
+In GitHub Actions, set up .NET 10 with actions/setup-dotnet, then restore the
+tools and check every `*.md` file (full steps: [[#ci-steps]]):
+
+```shell
+dotnet tool restore
+dotnet {{tool}} --check
+```
+
+For one machine, install it globally and run it as {{tool}}, without the
+`dotnet` prefix:
+
+```shell
+dotnet tool install -g DemaConsulting.LintMark
+```
+
+This help describes {{tool}} {{version}}.
