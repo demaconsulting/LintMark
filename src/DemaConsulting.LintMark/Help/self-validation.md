@@ -49,32 +49,42 @@ examples:
     exit: 1
     expect: '--validate cannot be combined with paths'
 ---
-`--validate` runs a short set of tests of the tool itself in a temporary
+--validate runs a short set of tests of the tool itself in a temporary
 folder, so a regulated project can show that the installed version works on
-its build machine. The folder is marked as a repository root and has its
-own `.editorconfig`, so no configuration of the machine changes the
-results.
+its build machine. The exit code is 0 only when every test passes:
 
-**Report.** The output is Markdown. It starts with a heading and a table of
-the tool version, machine name, operating system, .NET runtime, and time
-stamp. Each test prints one line marked `Passed`, or `Failed` with a
-reason, and the report ends with `Total Tests`, `Passed`, and `Failed`
-lines. The exit code is 0 only when every test passes. `--depth` sets the
-level of the first heading, as [[#depth]] shows.
+```shell
+{{tool}} --validate
+{{tool}} --validate --results validation.trx
+```
 
-**Results files.** `--results <file>` also writes the outcome; the
-extension chooses the format. `.trx` writes a Visual Studio TRX file and
-`.xml` writes JUnit XML, both readable by CI test-report tasks. Any other
-extension is an error after the tests ran ([[#bad-extension]]). A missing
-folder of the file is created.
+The folder is marked as a repository root and has its own .editorconfig, so
+no configuration of the machine changes the results.
 
-**Evidence.** The tests have stable names, so a requirements file can
-list them as the tests that prove the tool works in its environment:
+## Report
+
+The output is Markdown. It starts with a heading and a table of the tool
+version, machine name, operating system, .NET runtime, and time stamp. Each
+test prints one line marked `Passed`, or `Failed` with a reason, and the
+report ends with `Total Tests`, `Passed`, and `Failed` lines. --depth N sets
+the level of the first heading (example: [[#depth]]).
+
+## Results files
+
+--results FILE also writes the outcome; the extension chooses the format.
+.trx writes a Visual Studio TRX file and .xml writes JUnit XML, both
+readable by CI test-report tasks. Any other extension is an error after the
+tests ran (example: [[#bad-extension]]). A missing folder of the file is
+created.
+
+## Evidence
+
+The tests have stable names, so a requirements file can list them as the
+tests that prove the tool works in its environment:
 `LintMark_VersionDisplay`, `LintMark_HelpDisplay`,
 `LintMark_CleanFileNoFindings`, `LintMark_ViolationsReported`,
 `LintMark_FixRewritesToCanonicalForm`, `LintMark_DiffPreviewsFixes`, and
 `LintMark_ConfigurationHonored`.
 
-`--validate` cannot be combined with paths or with `--check`, `--fix`,
-`--diff`, `--config`, `--no-config`, `--enable`, or `--disable`
-([[#with-path]]).
+--validate cannot be combined with paths or with --check, --fix, --diff,
+--config, --no-config, --enable, or --disable (example: [[#with-path]]).

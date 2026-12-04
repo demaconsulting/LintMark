@@ -46,34 +46,47 @@ examples:
     content: '{{tool}} --fix kept.markdown'
 ---
 A suppression comment is an HTML comment that switches rules off for a
-part of one file. For a whole project, use the `rules` setting or
-`--disable` instead; see [[rules]].
+part of one file. For a whole project, use the `rules` setting or --disable
+instead (more in [[rules]]). For example, this keeps a deep heading:
+
+```markdown
+<!-- lintmark-disable heading-increment -->
+
+### Deep heading
+
+<!-- lintmark-enable heading-increment -->
+```
 
 Two families behave the same: `lintmark-` and `markdownlint-`, so a file
-written for markdownlint keeps its comments. The keyword is lower case:
+written for markdownlint keeps its comments. The keyword is lower case, and
+RULES is an optional list of rules:
 
-- `<!-- lintmark-disable [rules] -->` from here to the matching `enable`,
-  or to the end of the file; `<!-- lintmark-enable [rules] -->` ends it.
-- `<!-- lintmark-disable-line [rules] -->` the line of the comment.
-- `<!-- lintmark-disable-next-line [rules] -->` the line after it.
-- `<!-- lintmark-disable-file [rules] -->` the whole file.
-- `<!-- lintmark-capture -->` and `<!-- lintmark-restore -->` remember
-  and restore which rules are off.
-- `<!-- prettier-ignore -->` the next block, for all rules;
-  `<!-- prettier-ignore-start -->` to `<!-- prettier-ignore-end -->`
-  everything between them.
+- `<!-- lintmark-disable RULES -->`: from here to the matching `enable`, or
+  to the end of the file; `<!-- lintmark-enable RULES -->` ends it.
+- `<!-- lintmark-disable-line RULES -->`: the line of the comment.
+- `<!-- lintmark-disable-next-line RULES -->`: the line after it.
+- `<!-- lintmark-disable-file RULES -->`: the whole file.
+- `<!-- lintmark-capture -->` and `<!-- lintmark-restore -->`: remember and
+  restore which rules are off.
+- `<!-- prettier-ignore -->`: the next block, for all rules.
+- `<!-- prettier-ignore-start -->` to `<!-- prettier-ignore-end -->`:
+  everything between them, for all rules.
 
-Rules are named by identifier or `MDxxx` number, separated by blanks, in
-any letter case. A comment without names applies to every rule, and a
-name that is not a rule suppresses nothing. The file of [[#kept]] reports
-nothing ([[#check]]), and `--fix` keeps its list as written
-([[#fix]]).
+Rules are named by identifier or `MDxxx` number, separated by blanks, in any
+letter case. A comment without names applies to every rule, and a name that
+is not a rule suppresses nothing. The sample file reports nothing, and
+--fix keeps its list as written (full file: [[#kept]]; commands:
+[[#check]] and [[#fix]]).
 
-**What a comment covers.** A lint-only finding is dropped when a comment
-covers its position. A rule that rewrites a block, such as a list or a
-paragraph, is suppressed for the whole block when a comment covers any
-part of it. A suppressed rule is silent in `--check` and `--diff` too.
+## What a comment covers
 
-**What cannot be suppressed.** `line-ending`, because a line ending
-belongs to the whole file, and the identifiers that label failures, such
-as `file-read-error` and `config-error`.
+A lint-only finding is dropped when a comment covers its position. A rule
+that rewrites a block, such as a list or a paragraph, is suppressed for the
+whole block when a comment covers any part of it. A suppressed rule is
+silent in --check and --diff too.
+
+## What cannot be suppressed
+
+`line-ending`, because a line ending belongs to the whole file, and the
+identifiers that label failures, such as `file-read-error` and
+`config-error`.

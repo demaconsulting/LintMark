@@ -48,41 +48,48 @@ examples:
     content: '{{tool}} --fix style.markdown'
 ---
 A formatting rule describes one way in which a file differs from its
-canonical form. A check reports each place that `--fix` would change, as
-`path:line:col: rule-id description`, as [[#check]] shows. `--fix`
-rewrites it, as [[#fix]] shows; with the default settings the file of
-[[#style]] gets `*emphasis*`, `**strong**`, `---`, and backtick fences.
+canonical form. A check reports each place that --fix would change, as
+`path:line:col: rule-id description`, and --fix rewrites the file:
 
-These 26 rules always apply: the `rules` setting and `--enable` and
-`--disable` cannot switch them. Where a setting chooses the style that a
-rule writes, it is named in parentheses; see [[configuration]].
+```shell
+{{tool}} style.markdown
+{{tool}} --fix style.markdown
+```
 
-- **Whitespace:** `line-ending` (`end-of-line`), `trailing-whitespace`,
+With the default settings, --fix gives the sample file (full file:
+[[#style]]) `*emphasis*`, `**strong**`, `---`, and backtick fences.
+
+These 26 rules always apply: the `rules` setting and --enable and --disable
+cannot switch them. Where a setting chooses the style that a rule writes,
+it is named in parentheses (more in [[configuration]]).
+
+- Whitespace: `line-ending` (`end-of-line`), `trailing-whitespace`,
   `hard-tabs`, `max-blank-lines` (`max-blank-lines`), `final-newline`
   (`final-newline`).
-- **Headings:** `heading-style`, `heading-space`, `heading-start-left`,
+- Headings: `heading-style`, `heading-space`, `heading-start-left`,
   `heading-blank-lines`.
-- **Blocks:** `fence-blank-lines`, `list-blank-lines`,
-  `table-blank-lines`, `thematic-break` (`thematic-break`),
-  `code-block-style`, `code-fence` (`code-fence`).
-- **Lists and quotes:** `bullet` (`bullet`), `ordered-style`
-  (`ordered-style`), `list-indent` (`list-indent`), `list-marker-space`,
-  `blockquote-space`.
-- **Inline text:** `emphasis` (`emphasis`), `strong` (`strong`),
-  `bare-urls` (`bare-urls`), `code-span-space`.
-- **Tables:** `table-pipe-style`, `table-column-style` (`tables`); see
-  [[tables-and-links]].
+- Blocks: `fence-blank-lines`, `list-blank-lines`, `table-blank-lines`,
+  `thematic-break` (`thematic-break`), `code-block-style`, `code-fence`
+  (`code-fence`).
+- Lists and quotes: `bullet` (`bullet`), `ordered-style` (`ordered-style`),
+  `list-indent` (`list-indent`), `list-marker-space`, `blockquote-space`.
+- Inline text: `emphasis` (`emphasis`), `strong` (`strong`), `bare-urls`
+  (`bare-urls`), `code-span-space`.
+- Tables: `table-pipe-style`, `table-column-style` (`tables`) (more in
+  [[tables-and-links]]).
 
 Three more formatting rules can be switched: `line-length` and
-`paragraph-wrap` (see [[wrapping]]) and `link-refactor`.
+`paragraph-wrap` (more in [[wrapping]]) and `link-refactor`.
 
-**What --fix writes.** Only files that change are written, atomically,
-and a byte order mark is kept. Code, HTML, math, front matter, and grid
-tables keep their content, and a change that would alter how the
-document renders is not made. A file is never rewritten when its
-configuration is invalid, or when a line looks like a grid table border
-but the table is not valid.
+## What --fix writes
 
-**Leaving a passage alone.** Only a suppression comment switches one of
-these rules off, for a part of a file; see [[suppression]].
-`line-ending` cannot be suppressed.
+Only files that change are written, atomically, and a byte order mark is
+kept. Code, HTML, math, front matter, and grid tables keep their content,
+and a change that would alter how the document renders is not made. A file
+is never rewritten when its configuration is invalid, or when a line looks
+like a grid table border but the table is not valid.
+
+## Leaving a passage alone
+
+Only a suppression comment switches one of these rules off, for a part of a
+file (more in [[suppression]]). `line-ending` cannot be suppressed.
