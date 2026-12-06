@@ -94,8 +94,8 @@ The scenarios are grouped by the feature of the requirements; each is an end-to-
 
 **Help lists every option**: `-?`, `-h`, and `--help` print the usage with every option.
 
-**The help command lists the topics**: `help` as the only argument prints every help topic with its command, without
-the banner, and exits with 0 (`LintMark_HelpTopics_HelpVerb_ListsTopics`).
+**The help command lists the topics**: `help` as the only argument prints every help topic with its description,
+without the banner, and exits with 0 (`LintMark_HelpTopics_HelpVerb_ListsTopics`).
 
 **An unknown help topic is a usage error**: `help no-such-topic` exits with 2 and the output names the topic
 (`LintMark_HelpTopics_UnknownTopic_ReturnsUsageError`).

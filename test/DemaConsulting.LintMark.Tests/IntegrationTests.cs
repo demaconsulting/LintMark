@@ -713,11 +713,12 @@ public class IntegrationTests
             _dllPath,
             "help");
 
-        // Assert: every topic is listed with its command, without the banner
+        // Assert: every topic id is listed under the topic header, without the banner
         Assert.Equal(0, exitCode);
+        Assert.Contains($"{HelpCommand.ToolName} help <topic>", output);
         foreach (var topic in HelpCommand.RootCardIds)
         {
-            Assert.Contains($"{HelpCommand.ToolName} help {topic}", output);
+            Assert.Contains($"{topic} ", output);
         }
 
         Assert.DoesNotContain("Copyright", output);
