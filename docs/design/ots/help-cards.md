@@ -35,8 +35,8 @@ that uses the package in the shipped tool. Creating its `HelpSource` and `HelpCl
 disposal, and the package builds the catalog only when `Program.Main` hands it a first argument `help`. See
 *HelpCommand*.
 
-The package is a pre-release, so its exact version is pinned in the project file; upgrading it requires re-running
-the help tests and a review of this design.
+The package version is set in the project file; upgrading it requires re-running the help tests and a review of this
+design.
 
 HelpCards has no self-validation mode, and it is not qualified in `test/OtsSoftwareTests`. The evidence for the
 behavior LintMark depends on is the help tests of the tool itself, which use the real package with the cards that the

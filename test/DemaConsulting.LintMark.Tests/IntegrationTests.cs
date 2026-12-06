@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.RegularExpressions;
 using DemaConsulting.HelpCards.Catalog;
 using DemaConsulting.HelpCards.Testing;
 using DemaConsulting.LintMark.Cli;
@@ -713,12 +714,12 @@ public class IntegrationTests
             _dllPath,
             "help");
 
-        // Assert: every topic id is listed under the topic header, without the banner
+        // Assert: every topic is listed as an "id  description" row under the topic header, without the banner
         Assert.Equal(0, exitCode);
-        Assert.Contains($"{HelpCommand.ToolName} help <topic>", output);
+        Assert.Contains($"Help topics ({HelpCommand.ToolName} help <topic>):", output);
         foreach (var topic in HelpCommand.RootCardIds)
         {
-            Assert.Contains($"{topic} ", output);
+            Assert.Matches($@"(?m)^\s*{Regex.Escape(topic)}\s{{2,}}\S", output);
         }
 
         Assert.DoesNotContain("Copyright", output);
