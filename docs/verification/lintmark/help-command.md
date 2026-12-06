@@ -23,8 +23,8 @@ the tool assembly.
 
 #### Normal operation
 
-**The help verb prints the topic index**: `TryRun` with `["help"]` answers with exit code 0, and the output lists the
-command of every root topic (`HelpCommand_TryRun_HelpVerb_PrintsTopicIndexAndReturnsZero`).
+**The help verb prints the topic index**: `TryRun` with `["help"]` answers with exit code 0, and the output lists
+every root topic id under the topic header (`HelpCommand_TryRun_HelpVerb_PrintsTopicIndexAndReturnsZero`).
 
 **The shipped catalog is valid**: The catalog configuration from `CreateOptions`, validated with warnings treated as
 errors, reports no defect. This proves that the root cards are exactly `RootCardIds`, that every card carries one

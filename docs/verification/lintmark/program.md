@@ -37,7 +37,8 @@ usage line, ends with the pointer to the help command, and exits with 0
 (`Program_Run_WithHelpFlag_DisplaysUsageInformation`).
 
 **The help command is answered before the options are parsed**: `Program.Main` with `help`, which is not an option,
-prints the help topic index without the banner and returns 0 (`Program_Main_WithHelpVerb_PrintsHelpIndex`).
+prints the help topic index (the "Help topics" header and one `id  description` row per root topic) without the banner
+and returns 0 (`Program_Main_WithHelpVerb_PrintsHelpIndex`).
 
 **Validate flag runs the self-validation**: `--validate` prints the validation summary and exits with 0.
 

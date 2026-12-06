@@ -24,8 +24,9 @@ fresh scratch folder in the temporary directory and calls the test for each comm
 
 **Scenario**: The help verb is run in process through `HelpCommand`, and by the built tool.
 
-**Expected**: The topic index lists every root topic and the exit code is 0
-(`HelpCommand_TryRun_HelpVerb_PrintsTopicIndexAndReturnsZero` and `LintMark_HelpTopics_HelpVerb_ListsTopics`).
+**Expected**: The topic index prints the "Help topics" header with one `id  description` row per root topic, and the
+exit code is 0 (`HelpCommand_TryRun_HelpVerb_PrintsTopicIndexAndReturnsZero` and
+`LintMark_HelpTopics_HelpVerb_ListsTopics`).
 
 #### The test helpers validate the cards and run the examples
 
