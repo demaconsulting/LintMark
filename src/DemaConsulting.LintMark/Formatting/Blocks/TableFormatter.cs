@@ -56,7 +56,9 @@ namespace DemaConsulting.LintMark.Formatting.Blocks;
 ///         <c>table-column-count</c> rule reports them). Pandoc grid tables are another block kind and are not
 ///         accepted. A table is left as written when it cannot be read with certainty (see <see cref="PipeTable"/>) or lies
 ///         in a footnote; in particular a table with an unescaped pipe inside a code span, inline math or raw HTML is left
-///         as written, because GFM splits the cell at that pipe and Pandoc does not.
+///         as written, because GFM splits the cell at that pipe and Pandoc does not. A table with a row whose closing pipe
+///         cannot be added safely (the row ends in a backslash or is a lone pipe) is left as written too, unless its
+///         delimiter row has to be scaled to fit the line length (see <see cref="PipeTable.Compose"/>).
 ///     </para>
 ///     <para>
 ///         Thread safety: the instance holds only immutable data; one instance serves every worker thread.
@@ -339,10 +341,14 @@ internal sealed class PipeTable
     ///         </item>
     ///     </list>
     ///     <para>
-    ///         When none keeps the choice and the delimiter row was not scaled, every line is returned exactly as written, so
-    ///         the table gets no edit: this happens when a trailing pipe cannot be added safely because a row ends in a
-    ///         backslash or is a lone pipe. When scaling shrank the delimiter row below the limit, the first candidate is
-    ///         written: the loss is unavoidable. The choice depends only on the cells, the widths and the side of the limit,
+    ///         When a row lacks its closing pipe and one cannot be added safely, because the row ends in a backslash (the pipe
+    ///         would be escaped, and a blank before it would make Pandoc read an escaped blank) or is a lone pipe, and the
+    ///         delimiter row was not scaled, every line is returned exactly as written, so the table gets no edit. The same
+    ///         happens when none of the layouts keeps Pandoc's choice and the delimiter row was not scaled. When scaling
+    ///         changed the delimiter row (it was wider than the line length), the first candidate that keeps the choice, or
+    ///         else the first candidate, is written: the loss is unavoidable, and no candidate glues a pipe to a trailing
+    ///         backslash (the compact and aligned layouts always put a blank before it, and the authored layout is not
+    ///         offered for such a row). The choice depends only on the cells, the widths and the side of the limit,
     ///         which the result keeps, so composing the composed table again gives the same lines.
     ///     </para>
     /// </remarks>
@@ -350,6 +356,15 @@ internal sealed class PipeTable
     {
         // The delimiter widths: as written, or scaled when the delimiter row is wider than the line length
         var widths = FitWidths(lineLength);
+        var scaled = !widths.SequenceEqual(SeparatorWidths);
+
+        // A row whose end pipe cannot be added safely (it ends in a backslash, or is a lone pipe) is kept as written, and
+        // with it the whole table, unless the delimiter row must change anyway
+        var authored = Layout(widths, RowStyle.Authored);
+        if (authored is null && !scaled)
+        {
+            return [.. Rows.Select(static row => row.Source)];
+        }
 
         // The candidate layouts, in order of preference
         var candidates = new List<ImmutableArray<string>>(3);
@@ -359,9 +374,9 @@ internal sealed class PipeTable
         }
 
         candidates.Add(Layout(widths, RowStyle.Compact)!.Value);
-        if (Layout(widths, RowStyle.Authored) is { } authored)
+        if (authored is { } written)
         {
-            candidates.Add(authored);
+            candidates.Add(written);
         }
 
         // The first candidate on the same side of Pandoc's limit as the table as written
@@ -375,9 +390,10 @@ internal sealed class PipeTable
             }
         }
 
-        // No layout keeps Pandoc's choice: a table whose delimiter row was not scaled is left exactly as written; a scaled
-        // one gets the first candidate, since its widths change Pandoc's measure anyway
-        return widths.SequenceEqual(SeparatorWidths) ? [.. Rows.Select(static row => row.Source)] : candidates[0];
+        // No layout keeps Pandoc's choice: a scaled table gets the first candidate, since its widths change Pandoc's measure
+        // anyway; an unscaled one is left exactly as written (defensive: the authored layout keeps every raw cell and so
+        // always keeps the choice of an unscaled table)
+        return scaled ? candidates[0] : [.. Rows.Select(static row => row.Source)];
     }
 
     /// <summary>

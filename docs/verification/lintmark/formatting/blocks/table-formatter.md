@@ -34,6 +34,9 @@ no network access and no Pandoc installation.
 - A table in a container keeps its prefix.
 - Rows of another length, tables the parser is not sure about, and tables with an unescaped pipe inside a code span,
   math, or raw HTML are never repaired or changed.
+- A table with a row whose closing pipe cannot be added safely (the row ends in a backslash or is a lone pipe) is left
+  as written unless its delimiter row must be scaled to fit the line length; a scaled table never gets a closing pipe
+  directly after a backslash.
 - Formatting the output again yields identical output.
 - Edits are credited to the rule of the change, and a suppressed rule leaves the table as written.
 
@@ -74,6 +77,10 @@ aligned.
 **Rows of other length are not repaired**: Rows with fewer or more cells keep their cells.
 
 **Uncertain table is left as written**: A table the parser cannot read with certainty is not edited.
+
+**Row ending in a backslash is left as written**: A narrow table whose last row ends in a backslash without a closing
+pipe gets no edit and no finding in either layout; with a delimiter row scaled to fit the line length, the row gets its
+closing pipe after a blank, never directly after the backslash.
 
 **Awkward tables are safe and stable**: Unusual shapes are formatted safely, and the composed table is stable in both
 layouts, with scaling, and under the threshold guard.

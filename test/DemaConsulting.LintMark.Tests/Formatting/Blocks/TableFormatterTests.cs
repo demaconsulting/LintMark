@@ -310,12 +310,52 @@ public class TableFormatterTests
     public void TableFormatter_Format_NoLayoutKeepsPandocChoice_LeavesTableAsWritten()
     {
         // Arrange: the padding makes Pandoc size the columns by the delimiter row (measure 79); compact would measure 10,
-        // and the authored layout is not offered (a trailing pipe after the backslash would be escaped)
+        // and the authored layout is not offered (a trailing pipe after the backslash would be escaped), so the table is
+        // kept as written
         var input = $"| a | b |\n| --- | --- |\n| x{new string(' ', 70)} | y\\\n";
 
         // Act & Assert: the table gets no edit in either configured layout
         AssertFormats(input, input);
         AssertFormats(input, input, Aligned);
+    }
+
+    /// <summary>
+    ///     Test that a narrow table with a row that ends in a backslash and lacks its closing pipe is left exactly as
+    ///     written: the pipe cannot be added after the backslash (it would be escaped), nor after a blank (Pandoc would
+    ///     read an escaped blank), and so the row, and with it the table, keeps its source.
+    /// </summary>
+    [Fact]
+    public void TableFormatter_Format_RowEndingInBackslashWithoutEndPipe_IsLeftAsWritten()
+    {
+        // Arrange: a compact table, well below Pandoc's limit, whose last row ends in a backslash without a closing pipe
+        const string input = "| a | b |\n| --- | --- |\na|b\\\n";
+
+        // Act & Assert: no edit in either configured layout, and the document is reported as canonical
+        Assert.Empty(BlockFormatterAssertions.ApplyFormatter(Formatter, input).Edits);
+        Assert.Empty(BlockFormatterAssertions.ApplyFormatter(Formatter, input, Aligned).Edits);
+        BlockFormatterAssertions.AssertUnchanged(input);
+        BlockFormatterAssertions.AssertUnchanged(input, Aligned);
+    }
+
+    /// <summary>
+    ///     Test that a table with a row that ends in a backslash is still written when its delimiter row must be scaled to
+    ///     fit the line length, and that the closing pipe added to that row never follows the backslash directly.
+    /// </summary>
+    [Fact]
+    public void TableFormatter_Format_RowEndingInBackslashWithScaledDelimiter_NeverEscapesTheEndPipe()
+    {
+        // Arrange: a delimiter row of 2 × 60 dashes, wider than a limit of 40, and a last row that ends in a backslash
+        var dashes = new string('-', 60);
+        var input = $"| a | b |\n|{dashes}|{dashes}|\na|b\\\n";
+        var config = LintMarkConfig.Default with { LineLength = 40 };
+
+        // Act: format the table
+        var formatted = BlockFormatterAssertions.ApplyFormatter(Formatter, input, config).Formatted;
+
+        // Assert: the delimiter row is scaled, and the last row gets its closing pipe after a blank, not after the backslash
+        var lines = formatted.Split('\n');
+        Assert.True(lines[1].Length <= 40);
+        Assert.Equal("| a | b\\ |", lines[2]);
     }
 
     /// <summary>

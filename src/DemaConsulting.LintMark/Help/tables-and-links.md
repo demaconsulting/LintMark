@@ -84,8 +84,9 @@ is wider than `line-length` (at least three dashes plus the colons per
 column). Padding is never changed in a way that moves a table across
 Pandoc's 72 columns; such rows are kept as written.
 
-Grid tables, tables in footnotes, and tables with a pipe inside a code span,
-math, or HTML are left as written (write `\|` to have them formatted).
+Grid tables, tables in footnotes, tables with a pipe inside a code span,
+math, or HTML (write `\|` to have them formatted), and tables with a row
+that ends in a backslash without a closing pipe are left as written.
 
 ## Table checks
 

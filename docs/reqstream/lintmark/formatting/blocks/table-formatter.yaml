@@ -96,16 +96,20 @@ sections:
                   - id: LintMark-Formatting-Blocks-TableFormatter-InvalidLeftAlone
                     title: >-
                       The TableFormatter unit shall leave a table as written when it is not a pipe table, cannot be
-                      read with certainty, or has an unescaped pipe inside a code span, inline math, or raw HTML, and
+                      read with certainty, has an unescaped pipe inside a code span, inline math, or raw HTML, or has a
+                      row whose closing pipe cannot be added safely while its delimiter row fits the line length, and
                       never add or remove cells of a row with another length.
                     justification: |
                       Inventing or dropping content, or guessing at a table the parsers read differently (GFM splits a
                       cell at a pipe inside a code span, Pandoc does not), would damage the document, so the formatter
-                      must stay out of those cases.
+                      must stay out of those cases. A closing pipe after a trailing backslash would be escaped, and one
+                      after a blank would make Pandoc read an escaped blank, so such a row is kept as written.
                     tests:
                       - TableFormatter_CanFormat_Blocks_AcceptsOnlyPipeTables
                       - TableFormatter_Format_RowsOfOtherLength_AreNeverRepaired
                       - TableFormatter_Format_UncertainTable_IsLeftAsWritten
                       - TableFormatter_Format_PipeInsideCodeSpanMathOrHtml_IsLeftAsWritten
+                      - TableFormatter_Format_RowEndingInBackslashWithoutEndPipe_IsLeftAsWritten
+                      - TableFormatter_Format_RowEndingInBackslashWithScaledDelimiter_NeverEscapesTheEndPipe
                       - PipeTable_TryParse_UncertainOrOtherBlock_ReturnsNull
                       - PipeTable_TryParse_PipeOutsideInlineSpans_IsRead
