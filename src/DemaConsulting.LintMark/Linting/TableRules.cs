@@ -34,8 +34,9 @@ namespace DemaConsulting.LintMark.Linting;
 ///     <para>
 ///         <c>table-too-wide</c> is reported for the first line of a pipe table that is wider than the line length
 ///         when the table is written as the formatter writes it (<see cref="PipeTable.Compose"/>: the configured layout,
-///         the delimiter row with its actual widths, scaled when it does not fit, and the padding kept where Pandoc's
-///         column sizing depends on it): a pipe table row is one line by specification, so no rewrite can make it narrower.
+///         the delimiter row with its actual widths, scaled when it does not fit, and the padding kept, or the table left
+///         as written, where a rewrite would move it across Pandoc's threshold): a pipe table row is one line by
+///         specification, so no rewrite can make it narrower.
 ///         The width is that of the line with its container prefix, in terminal columns, and does not depend on the layout
 ///         the table has now. Nothing is reported when the line length is 0 (no limit).
 ///     </para>

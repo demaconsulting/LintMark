@@ -39,7 +39,8 @@ namespace DemaConsulting.LintMark.Formatting.Blocks;
 ///         a pipe table in proportion to them whenever a line of the table is wider than its column limit (see
 ///         <see cref="PipeTable.PandocColumns"/>). They are therefore written back exactly as they are, and changed only
 ///         when the delimiter row does not fit the line length, where they are scaled in proportion (see
-///         <see cref="PipeTable.Compose"/>). The padding of the cells never moves a table across Pandoc's threshold.
+///         <see cref="PipeTable.Compose"/>). The padding of the cells never moves a table across Pandoc's threshold, by
+///         Pandoc's own measure or by the width of its widest line as written.
 ///     </para>
 ///     <para>
 ///         The compact layout depends only on the cells and the delimiter row of a table, so editing one row never
@@ -202,7 +203,8 @@ internal sealed class PipeTable
     /// <remarks>
     ///     Pandoc measures a table as the larger of the sum of the delimiter cell widths and the sum of the raw widths of the
     ///     first cells of every other row (blanks around the cells included), plus one for every pipe a full row has. A
-    ///     rewrite must not move that measure across this limit, or the rendered column widths change.
+    ///     rewrite must not move that measure across this limit, or the rendered column widths change; nor may it move the
+    ///     widest line as written (the delimiter row and the cells beyond the header included) across it.
     /// </remarks>
     internal const int PandocColumns = 72;
 
@@ -329,8 +331,10 @@ internal sealed class PipeTable
     ///     <para>
     ///         This is the one layout the formatter writes and the lint rules measure. The delimiter cells keep their dashes
     ///         and colons (see <see cref="FitWidths"/>, which scales them only when the delimiter row does not fit the line
-    ///         length). The other rows are written in the first layout of this list that keeps Pandoc's choice between
-    ///         content-sized and dash-proportional columns (see <see cref="PandocColumns"/>):
+    ///         length). The other rows are written in the first layout of this list that keeps the table on the side of
+    ///         <see cref="PandocColumns"/> it has as written by both measures: Pandoc's own (<see cref="PandocWidth"/>, which
+    ///         decides between content-sized and dash-proportional columns) and the widest line as written
+    ///         (<see cref="LineWidth"/>, which also counts the delimiter row and the cells beyond the header):
     ///     </para>
     ///     <list type="number">
     ///         <item>aligned, when it is configured and every line of it with its prefix fits the line length;</item>
@@ -344,11 +348,12 @@ internal sealed class PipeTable
     ///         When a row lacks its closing pipe and one cannot be added safely, because the row ends in a backslash (the pipe
     ///         would be escaped, and a blank before it would make Pandoc read an escaped blank) or is a lone pipe, and the
     ///         delimiter row was not scaled, every line is returned exactly as written, so the table gets no edit. The same
-    ///         happens when none of the layouts keeps Pandoc's choice and the delimiter row was not scaled. When scaling
-    ///         changed the delimiter row (it was wider than the line length), the first candidate that keeps the choice, or
-    ///         else the first candidate, is written: the loss is unavoidable, and no candidate glues a pipe to a trailing
-    ///         backslash (the compact and aligned layouts always put a blank before it, and the authored layout is not
-    ///         offered for such a row). The choice depends only on the cells, the widths and the side of the limit,
+    ///         happens when none of the layouts keeps both sides and the delimiter row was not scaled (for example a delimiter
+    ///         row padded across the limit, or a row with cells beyond the header that the compact blanks would carry across
+    ///         it). When scaling changed the delimiter row (it was wider than the line length), the first candidate that keeps
+    ///         both sides, or else the first candidate, is written: the loss is unavoidable, and no candidate glues a pipe to a
+    ///         trailing backslash (the compact and aligned layouts always put a blank before it, and the authored layout is
+    ///         not offered for such a row). The choice depends only on the cells, the widths and the sides of the limit,
     ///         which the result keeps, so composing the composed table again gives the same lines.
     ///     </para>
     /// </remarks>
@@ -379,20 +384,23 @@ internal sealed class PipeTable
             candidates.Add(written);
         }
 
-        // The first candidate on the same side of Pandoc's limit as the table as written
+        // The first candidate on the same side of Pandoc's limit as the table as written, by both measures: Pandoc's own
+        // (which decides the rendered column widths) and the widest line as written (every pipe, the delimiter row and the
+        // cells beyond the header included, which Pandoc ignores)
         var usesWidths = PandocWidth(Rows.Select(static row => row.RawCells), SeparatorWidths) > PandocColumns;
+        var isWide = LineWidth([.. Enumerable.Range(0, Rows.Length).Select(AuthoredLine)]) > PandocColumns;
         foreach (var candidate in candidates)
         {
             var raw = candidate.Select(static line => SplitRaw(line)?.Segments ?? [line]);
-            if (PandocWidth(raw, widths) > PandocColumns == usesWidths)
+            if (PandocWidth(raw, widths) > PandocColumns == usesWidths && LineWidth(candidate) > PandocColumns == isWide)
             {
                 return candidate;
             }
         }
 
-        // No layout keeps Pandoc's choice: a scaled table gets the first candidate, since its widths change Pandoc's measure
-        // anyway; an unscaled one is left exactly as written (defensive: the authored layout keeps every raw cell and so
-        // always keeps the choice of an unscaled table)
+        // No layout keeps both sides: a scaled table gets the first candidate, since its widths change both measures anyway;
+        // an unscaled one is left exactly as written (the authored layout keeps every raw cell, and so Pandoc's choice, but
+        // it rewrites the delimiter row and adds the end pipes a row lacks, which can move the widest line across the limit)
         return scaled ? candidates[0] : [.. Rows.Select(static row => row.Source)];
     }
 
@@ -538,7 +546,8 @@ internal sealed class PipeTable
     /// <remarks>
     ///     A line of text without pipes ends a Pandoc table and is not measured. The widths are display widths
     ///     (<see cref="TextWidth"/>), the closest available match to Pandoc's own measure; the two can differ only for unusual
-    ///     emoji or combining sequences.
+    ///     emoji or combining sequences. Like Pandoc, the measure ignores the blanks of the delimiter row and the cells beyond
+    ///     the header; <see cref="LineWidth"/> is the measure that counts them.
     /// </remarks>
     private int PandocWidth(IEnumerable<ImmutableArray<string>> rows, ImmutableArray<int> widths)
     {
@@ -555,6 +564,58 @@ internal sealed class PipeTable
         }
 
         return widest + ColumnCount + 1;
+    }
+
+    /// <summary>
+    ///     Measures the widest line of a table as it is written, the second measure of the threshold guard.
+    /// </summary>
+    /// <param name="lines">The content of every line (without its prefix), in the order of <see cref="Rows"/>.</param>
+    /// <returns>The display width of the widest line, the rows of plain text (see <see cref="IsPlainText"/>) skipped.</returns>
+    /// <remarks>
+    ///     <para>
+    ///         Pandoc's own measure (<see cref="PandocWidth"/>) ignores the padding of the delimiter row and the cells beyond
+    ///         the header, so a rewrite that keeps it can still move the widest line of the table across
+    ///         <see cref="PandocColumns"/>. This measure counts every line exactly as it is written: every pipe, the blanks of
+    ///         the delimiter row and every cell of a longer row. The guard of <see cref="Compose"/> keeps both measures on the
+    ///         side of the limit the table has as written (see <see cref="AuthoredLine"/>), so that it compares like with like.
+    ///     </para>
+    ///     <para>
+    ///         A row of plain text ends the table for Pandoc and is written as it is by every layout, so it is not measured: it
+    ///         would only hide a change of the table's own lines. The prefix of a line never changes and is not counted, as it
+    ///         is not counted by Pandoc. Pure and thread-safe.
+    ///     </para>
+    /// </remarks>
+    private int LineWidth(IReadOnlyList<string> lines)
+    {
+        var widest = 0;
+        for (var index = 0; index < lines.Count; index++)
+        {
+            if (!IsPlainText(index))
+            {
+                widest = Math.Max(widest, TextWidth.Of(lines[index]));
+            }
+        }
+
+        return widest;
+    }
+
+    /// <summary>
+    ///     Gets the content of a line of the table as it was authored, for <see cref="LineWidth"/>.
+    /// </summary>
+    /// <param name="index">The index of the line in <see cref="Rows"/>.</param>
+    /// <returns>
+    ///     The content of the line (without its prefix) up to its last character that is not a blank; for a header or body row
+    ///     without a closing pipe, up to the end of the line, because its trailing blanks belong to its last cell (Pandoc counts
+    ///     them, and the authored layout keeps them).
+    /// </returns>
+    /// <remarks>
+    ///     The blanks after a closing pipe, or after the delimiter row, are not part of the table and no layout writes them,
+    ///     so they are not counted: they must never keep a table from being formatted.
+    /// </remarks>
+    private string AuthoredLine(int index)
+    {
+        var row = Rows[index];
+        return index != 1 && !row.HasTrailingPipe ? row.Source : row.Source[..(row.ContentEnd - row.ContentStart)];
     }
 
     /// <summary>

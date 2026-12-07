@@ -27,8 +27,10 @@ no network access and no Pandoc installation.
 - A delimiter row wider than the line length is scaled in proportion to fit it exactly (largest remainder), keeping at
   least three dashes plus the colons of a column and never widening a narrower column; when even the minimums do not
   fit, the minimums are written.
-- A table is never moved across Pandoc's 72-column threshold: padding that makes Pandoc apply the widths is kept,
-  blanks that would make it apply them are not added, and a table that no layout keeps on its side is left as written.
+- A table is never moved across Pandoc's 72-column threshold, by Pandoc's own measure or by the width of its widest line
+  as written (the delimiter row and the cells beyond the header included): padding that makes Pandoc apply the widths is
+  kept, blanks that would make it apply them are not added, and a table that no layout keeps on its side by both
+  measures is left as written.
 - Leading and trailing pipes are written, and the cell text is kept byte for byte.
 - An aligned table that does not fit the line length falls back to compact.
 - A table in a container keeps its prefix.
@@ -58,7 +60,10 @@ written; `ScaleWidths` is checked for largest-remainder rounding, both tie rules
 **Pandoc threshold is kept**: Padding that alone puts a table above 72 is kept; compact blanks that would put a table
 above 72 are not added; aligned padding that would cross the threshold falls back to compact; end pipes are added
 without blanks under the guard; a table whose rows cannot be given end pipes safely is left as written; the trailing
-blanks of a row without an end pipe count toward Pandoc's measure and are kept inside its last cell.
+blanks of a row without an end pipe count toward Pandoc's measure and are kept inside its last cell; a delimiter row
+whose own padding makes its line wider than 72 is left as written in both layouts; and a row whose cells beyond the
+header would be carried across 72 by the compact blanks is kept as written, with no line wider than 72 and a stable
+second pass.
 
 **Aligned layout pads to the delimiter widths**: With the aligned setting every cell is padded to its delimiter cell
 (wide characters by display width), a wider cell is written as it is, and inputs with the same delimiter row give the

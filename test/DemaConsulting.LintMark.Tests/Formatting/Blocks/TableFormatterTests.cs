@@ -279,12 +279,14 @@ public class TableFormatterTests
     [Fact]
     public void TableFormatter_Format_AlignedPaddingThatWouldCrossTheThreshold_FallsBackToCompact()
     {
-        // Arrange: delimiter cells of 20, 20, 11 and 11 dashes (Pandoc's measure 67); padding the cells to them gives 75
-        var delimiter = "| -------------------- | -------------------- | ----------- | ----------- |";
-        var input = $"|a|b|c|d|\n{delimiter.Replace(" ", string.Empty, StringComparison.Ordinal)}\n|1|2|3|4|\n";
+        // Arrange: delimiter cells of 3 and 30 dashes and a row with a first cell of 50 characters (Pandoc's measure 54);
+        // padding the second cell to its 30 dashes gives 87, compact the table measures 58
+        var dashes = new string('-', 30);
+        var cell = new string('x', 50);
+        var input = $"|a|b|\n|---|{dashes}|\n|{cell}|y|\n";
 
         // Act & Assert: the table is written compact, with the delimiter row kept
-        AssertFormats(input, $"| a | b | c | d |\n{delimiter}\n| 1 | 2 | 3 | 4 |\n", Aligned);
+        AssertFormats(input, $"| a | b |\n| --- | {dashes} |\n| {cell} | y |\n", Aligned);
     }
 
     /// <summary>
@@ -317,6 +319,42 @@ public class TableFormatterTests
         // Act & Assert: the table gets no edit in either configured layout
         AssertFormats(input, input);
         AssertFormats(input, input, Aligned);
+    }
+
+    /// <summary>
+    ///     Test that a delimiter row whose own padding makes the widest line of the table wider than Pandoc's limit is left
+    ///     as written, although Pandoc ignores that padding: no layout would keep the widest line on the same side.
+    /// </summary>
+    [Fact]
+    public void TableFormatter_Format_PaddedSeparatorWiderThanThreshold_IsLeftAsWritten()
+    {
+        // Arrange: a delimiter row of 79 columns (70 blanks before its first dashes); Pandoc's measure is 9, and every
+        // layout would write the delimiter row in 13 columns
+        var input = $"| a | b |\n|{new string(' ', 70)}---|---|\n| 1 | 2 |\n";
+
+        // Act & Assert: the table gets no edit in either configured layout
+        AssertFormats(input, input);
+        AssertFormats(input, input, Aligned);
+    }
+
+    /// <summary>
+    ///     Test that the cells of a row beyond the header, which Pandoc ignores, are measured as written: the compact blanks
+    ///     must not carry the line across Pandoc's limit.
+    /// </summary>
+    [Fact]
+    public void TableFormatter_Format_ExtraCellsCrossingThreshold_AreMeasuredAsWritten()
+    {
+        // Arrange: a last row of 71 columns with a third cell of 65 characters; compact it would be 77 columns wide
+        var input = $"| a | b |\n|---|---|\n|1|2|{new string('x', 65)}|\n";
+
+        // Act: format the table, and format the result again
+        var formatted = BlockFormatterAssertions.ApplyFormatter(Formatter, input).Formatted;
+        var again = BlockFormatterAssertions.ApplyFormatter(Formatter, formatted).Edits;
+
+        // Assert: no line is wider than the limit, the long row is kept as written, and the result is stable
+        Assert.All(formatted.Split('\n'), line => Assert.True(line.Length <= PipeTable.PandocColumns, line));
+        Assert.Contains($"|1|2|{new string('x', 65)}|\n", formatted, StringComparison.Ordinal);
+        Assert.Empty(again);
     }
 
     /// <summary>

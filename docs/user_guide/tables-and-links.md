@@ -119,10 +119,14 @@ content. Pandoc measures a line as the sum of the widths of its cells, blanks in
 full row, and it counts the delimiter row as the sum of the widths of its cells. LintMark therefore:
 
 - keeps the dashes and colons of every delimiter cell, also a cell of one or two dashes (`|-|---|` stays 1 : 3);
-- never changes the blanks around the cells in a way that moves the table across Pandoc's limit of 72 columns. When the
-  compact or aligned layout would do that, for example because the padding of the rows alone makes a line wider than
-  72, the rows are kept as written and only the missing end pipes are added (without a blank, after any trailing blanks
-  of the row, which Pandoc counts);
+- never changes the blanks around the cells in a way that moves the table across Pandoc's limit of 72 columns. LintMark
+  keeps two measures on the side of 72 the table has as written: Pandoc's own measure, which decides the column widths,
+  and the widest line of the table as written, counting every pipe, the blanks of the delimiter row, and the cells
+  beyond the header (which Pandoc ignores). When the compact or aligned layout would move either across 72, for example
+  because the padding of the rows alone makes a line wider than 72, the rows are kept as written and only the missing
+  end pipes are added (without a blank, after any trailing blanks of the row, which Pandoc counts). When that would
+  still move a measure across 72, for example because the delimiter row itself is padded wider than 72, the table is
+  left exactly as written;
 - scales the delimiter cells in proportion only when the delimiter row, with its prefix, is wider than `line-length`.
   The cells then share the room the line leaves, rounded so that the ratios stay as close as whole dashes allow (the
   largest remainder method). Every column keeps at least three dashes plus its colons, and a narrower column is never

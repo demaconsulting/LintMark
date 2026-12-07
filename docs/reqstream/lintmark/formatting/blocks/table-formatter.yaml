@@ -79,12 +79,13 @@ sections:
                   - id: LintMark-Formatting-Blocks-TableFormatter-PandocThreshold
                     title: >-
                       The TableFormatter unit shall not change the blanks around the cells of a table in a way that
-                      moves its widest line, by Pandoc's measure, across 72 columns, keeping the padding as written
-                      instead.
+                      moves its widest line across 72 columns, by Pandoc's measure or as the line is written, keeping
+                      the padding, or the whole table, as written instead.
                     justification: |
                       Pandoc applies the delimiter widths only to a table with a line wider than 72 columns, so adding
                       or removing padding across that limit would switch the rendered table between content-sized and
-                      proportional columns.
+                      proportional columns. Pandoc's measure ignores the blanks of the delimiter row and the cells
+                      beyond the header, so the widest line as written is kept on the same side of the limit too.
                     tests:
                       - TableFormatter_Format_PaddingThatMakesPandocUseWidths_IsKept
                       - TableFormatter_Format_BlanksThatWouldMakePandocUseWidths_AreNotAdded
@@ -92,6 +93,8 @@ sections:
                       - TableFormatter_Format_NoEndPipesUnderTheGuard_AddsPipesWithoutBlanks
                       - TableFormatter_Format_NoLayoutKeepsPandocChoice_LeavesTableAsWritten
                       - TableFormatter_Format_TrailingBlanksOfRowWithoutEndPipe_AreKeptInLastCell
+                      - TableFormatter_Format_PaddedSeparatorWiderThanThreshold_IsLeftAsWritten
+                      - TableFormatter_Format_ExtraCellsCrossingThreshold_AreMeasuredAsWritten
 
                   - id: LintMark-Formatting-Blocks-TableFormatter-InvalidLeftAlone
                     title: >-

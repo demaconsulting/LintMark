@@ -10,9 +10,9 @@ line and one blank inside each pipe (`compact`, the default), or every cell padd
 and colons of its delimiter cells whenever a line of the table is wider than its column limit (72 by default), so the
 dash count and the colons of every delimiter cell are written back exactly, and scaled only when the delimiter row does
 not fit the line length. Only the blanks around cells and the end pipes change otherwise, and never in a way that moves
-the table across Pandoc's limit; the text of every cell is written back byte for byte. It enforces `table-pipe-style`,
-`table-column-style`, and `trailing-whitespace`. The supporting types `PipeTable`, `PipeTableRow`, and
-`TableAlignment` are described here.
+the table across Pandoc's limit, by Pandoc's own measure or by the width of its widest line as written; the text of
+every cell is written back byte for byte. It enforces `table-pipe-style`, `table-column-style`, and
+`trailing-whitespace`. The supporting types `PipeTable`, `PipeTableRow`, and `TableAlignment` are described here.
 
 ##### Data Model
 
@@ -67,7 +67,7 @@ line, trailing blanks included, as Pandoc's `pipeTableRow` reads it; the trimmed
 keeps the content of the line as written. `SeparatorWidths` are the lengths of the trimmed delimiter cells.
 
 **Compose** writes the delimiter row with `FitWidths(lineLength)` and the other rows in the first of these layouts that
-keeps Pandoc's decision (below):
+keeps both measures of the threshold guard (below) on the side of 72 the table has as written:
 
 1. *Aligned*, only when `TableStyle.Aligned` is configured and every line with its prefix (`PrefixWidth`, tab-aware,
    plus `TextWidth.Of`) fits the line length, or the line length is 0. Every cell of the first `ColumnCount` columns is
@@ -84,16 +84,24 @@ offered, and the delimiter row was not scaled, `Compose` returns every line as w
 layout: the table gets no edit, and so `--check` reports no `table-pipe-style` or `table-column-style` finding for it.
 
 All three write the delimiter row as `| <cell> | <cell> |` with the chosen widths, and a body line without a pipe as it
-is. **Pandoc's decision**: Pandoc measures
+is. **Threshold guard**: Pandoc measures
 `P = max(Σw, max over the header and body rows of Σ TextWidth of the first n raw cells) + n + 1` and applies the
-delimiter widths only when `P > PandocColumns`. `Compose` computes this for the table as written (with
-`SeparatorWidths`) and for each candidate (with the chosen widths, re-splitting the composed lines) and returns the
-first candidate on the same side of 72. When none is and the delimiter row was not scaled, every line is returned as
-written (`Source`) and the table gets no edit, trailing blanks included: removing them could change Pandoc's rendering.
-When scaling changed the delimiter row, the first candidate on the same side, or else the first candidate, is returned:
-the loss is unavoidable. No candidate glues a closing pipe to a trailing backslash: *Compact* and *Aligned* put a blank
-before it, and *Authored* is not offered for such a row. `TextWidth` approximates Pandoc's own display measure; the two
-can differ only for unusual emoji or combining sequences at exactly the limit.
+delimiter widths only when `P > PandocColumns` (`PandocWidth`). Pandoc's measure ignores the blanks of the delimiter
+row and the cells beyond the header, so the guard also measures `L`, the display width of the widest line as written
+(`LineWidth`: every pipe, the delimiter row, and every cell of a longer row, without the prefix; a body line without a
+pipe, which ends the table for Pandoc and which every layout writes as it is, is skipped). For the table as written,
+`L` takes each line up to its last non-blank character (`AuthoredLine`); for a header or body row without a closing
+pipe it takes the line to its end, because those trailing blanks belong to its last cell. `Compose` computes `P` for
+the table as written (with `SeparatorWidths`) and for each candidate (with the chosen widths, re-splitting the composed
+lines), `L` for both, and returns the first candidate on the same side of 72 as the table as written by both measures.
+When none is and the delimiter row was not scaled, every line is returned as written (`Source`) and the table gets no
+edit, trailing blanks included: removing them could change Pandoc's rendering. This covers, for example, a delimiter
+row padded across 72 (every layout writes the delimiter row compact) and a row whose cells beyond the header would be
+carried across 72 by the compact blanks. When scaling changed the delimiter row, the first candidate on the same side
+by both measures, or else the first candidate, is returned: the loss is unavoidable. No candidate glues a closing pipe
+to a trailing backslash: *Compact* and *Aligned* put a blank before it, and *Authored* is not offered for such a row.
+`TextWidth` approximates Pandoc's own display measure; the two can differ only for unusual emoji or combining sequences
+at exactly the limit.
 
 **FitWidths** returns `SeparatorWidths` unchanged (counts below three included) when the line length is 0 or
 `prefix + Σw + 3n + 1` fits it. Otherwise it calls `ScaleWidths` with the budget `S' = lineLength − prefix − (3n + 1)`
@@ -107,7 +115,8 @@ leftmost column (largest remainder). The result sums to the budget, lies between
 For example, widths 10, 20, 30, and 60 with a budget of 47 become 4, 8, 12, and 23.
 
 **Fixed points.** Every candidate is a function of the cells (or the authored text) and the widths, the delimiter row
-of the result fits the line length, and the choice depends only on the side of 72, which the result keeps; a second
+of the result fits the line length, and the choice depends only on the sides of 72 by both measures, which the result
+keeps; a second
 run therefore reads the same cells and widths and writes the same lines. Rows with more or fewer cells than the header
 are written with the cells they have; inventing or dropping content is not the formatter's business (the lint-only
 `table-column-count` rule reports them).

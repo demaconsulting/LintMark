@@ -82,7 +82,8 @@ columns by them when a line of the table is wider than 72 columns. They are
 kept in both layouts, and scaled in proportion only when the delimiter row
 is wider than `line-length` (at least three dashes plus the colons per
 column). Padding is never changed in a way that moves a table across
-Pandoc's 72 columns; such rows are kept as written.
+Pandoc's 72 columns, by Pandoc's measure or by its widest line as
+written; such rows, or such tables, are kept as written.
 
 Grid tables, tables in footnotes, tables with a pipe inside a code span,
 math, or HTML (write `\|` to have them formatted), and tables with a row
