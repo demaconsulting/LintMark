@@ -59,6 +59,22 @@ sections:
                 tests:
                   - BlocksSubsystem_Tables_PipeTable_IsWrittenCompactOrAligned
 
+              - id: LintMark-Formatting-Blocks-TableWidths
+                title: >-
+                  The Blocks subsystem shall keep the relative column widths that the delimiter row of a pipe table
+                  encodes, and Pandoc's choice to apply them, scaling the widths in proportion only when the delimiter
+                  row is wider than the line length.
+                justification: |
+                  Pandoc sizes the columns of a wide pipe table by the dashes of its delimiter row, so a layout change
+                  that discards them, or that moves the table across Pandoc's width limit, changes the rendered
+                  document.
+                children:
+                  - LintMark-Formatting-Blocks-TableFormatter-DelimiterWidths
+                  - LintMark-Formatting-Blocks-TableFormatter-DelimiterShrink
+                  - LintMark-Formatting-Blocks-TableFormatter-PandocThreshold
+                tests:
+                  - BlocksSubsystem_Tables_DelimiterWidths_AreKeptOrScaled
+
               - id: LintMark-Formatting-Blocks-Paragraphs
                 title: >-
                   The Blocks subsystem shall rewrap a paragraph only when a line is wider than the line length

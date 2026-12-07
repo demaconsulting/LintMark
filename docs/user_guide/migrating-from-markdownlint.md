@@ -118,6 +118,10 @@ because LintMark always applies one canonical form:
 | `ignores: [...]` | `ignore: [...]` (replaces the built-in defaults) |
 | `MD001: false` (any rule that can be switched) | `rules: { MD001: false }` |
 
+markdownlint's `MD060` with `style: aligned` widens the delimiter row to the widest cell of each column. LintMark's
+`tables: aligned` pads the cells to the existing delimiter widths and never changes them, because Pandoc uses them as
+column widths; it scales them only to fit `line-length` (see *Column Widths and Pandoc* in *Tables and Links*).
+
 Note these differences in defaults, which matter when a markdownlint configuration relied on markdownlint's own
 defaults:
 

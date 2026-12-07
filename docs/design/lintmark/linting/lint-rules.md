@@ -64,8 +64,9 @@ result is sorted by line, column, rule id (ordinal) and message (ordinal), so it
 **TableRules** (pipe tables parsed with the formatter's `PipeTable`):
 
 - `table-column-count`: a body row whose cell count differs from the header's.
-- `table-too-wide`: the first row whose compact layout, with its container prefix, is wider in
-  terminal columns than the line length; skipped when the length is 0. Aligned layout is never the measure.
+- `table-too-wide`: the first row whose formatted layout (`PipeTable.Compose` with the configured layout and the
+  actual, possibly scaled, delimiter row), with its container prefix, is wider in terminal columns than the line length;
+  skipped when the length is 0.
 - `table-grid-unformatted` (off by default): reports every grid table.
 
 Rules reported by other units: `line-length` and `paragraph-wrap` come from the paragraph formatter. A wrap edit is a

@@ -84,7 +84,8 @@ What the settings describe:
 - `code-fence` selects backticks or tildes for fenced code blocks, and `thematic-break` selects `---`, `***`, or `___`.
 - `bare-urls` selects whether a bare `http://`, `https://`, or `ftp://` address is written as an autolink
   (`<https://example.com>`) or left as it is.
-- `tables` selects compact cells (`| a | b |`) or columns padded to a common width (see *Tables and Links*).
+- `tables` selects compact cells (`| a | b |`) or cells padded to the widths of their delimiter cells; the dashes of
+  the delimiter row, which set Pandoc's column widths, are kept in both (see *Tables and Links*).
 - `max-blank-lines` is the largest number of consecutive blank lines kept.
 - `link-refactor` is the opt-in conversion of long inline links to reference links (see *Tables and Links*).
 - `rules` switches individual rules on or off (see *Rules*), and `ignore` lists the files to leave alone (see *Ignore

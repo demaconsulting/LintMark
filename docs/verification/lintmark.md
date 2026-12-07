@@ -198,6 +198,9 @@ configured style; lists are never merged or split.
 
 **Tables**: Pipes, and the `compact` (default) or `aligned` layout, are applied.
 
+**Table widths**: The column widths of the delimiter row are kept, the padding that makes Pandoc apply them is kept, and
+a delimiter row wider than the line length is scaled in proportion to fit it.
+
 **Link refactor**: When enabled, long inline links become reference links in one definitions block.
 
 **Wrapping fills overflow only**: With `line-length` 120 (0 = unlimited), only paragraphs with a breakable overflow are

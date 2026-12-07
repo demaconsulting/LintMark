@@ -474,9 +474,9 @@ public class LinkRefactorerTests
         var config = On(width: 60) with { Tables = TableStyle.Aligned };
 
         // Act: the safety assertions include that a second run changes nothing
-        var formatted = Format($"| Name | Link |\n| --- | --- |\n| a | [docs]({LongUrl}) |\n", config);
+        var formatted = Format($"| Name | Link |\n| ---- | ------------ |\n| a | [docs]({LongUrl}) |\n", config);
 
-        // Assert: the link is converted and the cells are padded to one width
+        // Assert: the link is converted and the cells are padded to the widths of their delimiter cells
         Assert.Contains("| a    | [docs][docs] |\n", formatted, StringComparison.Ordinal);
     }
 

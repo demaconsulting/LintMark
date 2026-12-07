@@ -14,7 +14,8 @@ edits: it never applies one, never writes a file, and never changes the content 
 - `BlockQuoteFormatter` - one space after each quote marker (`blockquote-space`).
 - `ListFormatter` - marker characters, numbering, columns, and marker spacing (`bullet`, `ordered-style`,
   `list-indent`, `list-marker-space`).
-- `TableFormatter` - pipe tables in the compact or aligned layout (`table-pipe-style`, `table-column-style`).
+- `TableFormatter` - pipe tables in the compact or aligned layout, keeping the delimiter widths (`table-pipe-style`,
+  `table-column-style`).
 - `ParagraphFormatter` - the overflow-only reflow of paragraphs (`line-length`) and the sentence and semantic
   layouts (`paragraph-wrap`).
 

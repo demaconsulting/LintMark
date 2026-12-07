@@ -218,15 +218,39 @@ public class IntegrationRuleTests
     public void LintMark_Tables_DefaultCompactAndAlignedSetting_AreLaidOut()
     {
         // Arrange and Act: fix the same table without pipes at its ends, with the default layout and with the aligned layout
-        const string table = "a|b\n-|-\nlonger cell|x\n\ntext\n";
+        const string table = "a|b\n--|------\nlonger cell|x\n\ntext\n";
         var (compactExit, _, compact) = Fix(table);
         var (alignedExit, _, aligned) = Fix(table, "tables: aligned\n");
 
-        // Assert: both have pipes at the ends; only the aligned layout pads the cells
+        // Assert: both have pipes at the ends and keep the delimiter cells; only the aligned layout pads the cells, to the
+        // width of their delimiter cells, and writes the wider cell as it is
         Assert.Equal(0, compactExit);
-        Assert.Equal("| a | b |\n| --- | --- |\n| longer cell | x |\n\ntext\n", compact);
+        Assert.Equal("| a | b |\n| -- | ------ |\n| longer cell | x |\n\ntext\n", compact);
         Assert.Equal(0, alignedExit);
-        Assert.Equal("| a           | b   |\n| ----------- | --- |\n| longer cell | x   |\n\ntext\n", aligned);
+        Assert.Equal("| a  | b      |\n| -- | ------ |\n| longer cell | x      |\n\ntext\n", aligned);
+    }
+
+    /// <summary>
+    ///     Test that fixing keeps the relative column widths a delimiter row encodes, and Pandoc's choice to apply them, and
+    ///     scales the widths in proportion only when the delimiter row is wider than the line length.
+    /// </summary>
+    [Fact]
+    public void LintMark_Tables_DelimiterWidths_AreKeptOrScaledToFit()
+    {
+        // Arrange: a table with tuned widths (1 : 3), a padded table whose padding alone makes Pandoc apply its widths,
+        // and a table whose delimiter row (20 : 40 : 60 : 120 dashes) is wider than the line length of 100
+        var padded = $"| Key | Value{new string(' ', 68)} |\n| --- | --- |\n| k   | v{new string(' ', 72)} |\n";
+        var wide = string.Join('|', new[] { 20, 40, 60, 120 }.Select(count => new string('-', count)));
+        var scaled = string.Join(" | ", new[] { 7, 14, 22, 44 }.Select(count => new string('-', count)));
+        var content = $"|a|b|\n|-|---|\n|1|2|\n\n{padded}\n|a|b|c|d|\n|{wide}|\n";
+
+        // Act: fix the file (the helper also asserts that a second run changes nothing)
+        var (exitCode, output, text) = Fix(content, "line-length: 100\n");
+
+        // Assert: the tuned widths and the padded table are kept, and the wide delimiter row is scaled to 100 columns
+        Assert.Equal(0, exitCode);
+        Assert.DoesNotContain("table-too-wide", output, StringComparison.Ordinal);
+        Assert.Equal($"| a | b |\n| - | --- |\n| 1 | 2 |\n\n{padded}\n| a | b | c | d |\n| {scaled} |\n", text);
     }
 
     /// <summary>

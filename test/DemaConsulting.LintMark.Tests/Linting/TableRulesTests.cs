@@ -73,15 +73,16 @@ public class TableRulesTests
     }
 
     /// <summary>
-    ///     Test that a table that is too wide when compact is reported at its first line that is too wide, whatever its layout is now.
+    ///     Test that a table that is too wide when formatted is reported at its first line that is too wide, whatever its layout is now.
     /// </summary>
     [Fact]
-    public void TableRules_Check_TableTooWideWhenCompact_IsReportedAtTheFirstWideLine()
+    public void TableRules_Check_TableTooWideWhenFormatted_IsReportedAtTheFirstWideLine()
     {
         // Arrange: a limit of 20 columns
         var config = LintMarkConfig.Default with { LineLength = 20 };
 
-        // Act & Assert: the row of 24 columns is reported; a padded table that is compact-narrow is not; no limit reports nothing
+        // Act & Assert: the row of 24 columns is reported; a padded table whose delimiter row can be scaled is not; no limit
+        // reports nothing
         Assert.Equal(["1:1 table-too-wide"], Findings("| a | bbbbbbbbbbbbbbbb |\n| --- | --- |\n| c | d |\n", config));
         Assert.Equal(["3:1 table-too-wide"], Findings("| a | b |\n| --- | --- |\n| cccccccccccc | dddddddd |\n", config));
         Assert.Empty(Findings("| a                    | b    |\n| -------------------- | ---- |\n| c                    | d    |\n", config));
@@ -105,7 +106,59 @@ public class TableRulesTests
     /// <summary>
     ///     Test that a table that cannot be read with certainty is not reported.
     /// </summary>
+    [Theory]
+    [InlineData("| a \\\\| b | c |\n| --- | --- |\n| 1 |\n")]
+    [InlineData("| a | b |\n| --- | --- |\n| `a|b` | c |\n")]
+    public void TableRules_Check_UncertainTable_ReportsNothing(string text) =>
+        Assert.Empty(Findings(text, LintMarkConfig.Default with { LineLength = 5 }));
+
+    /// <summary>
+    ///     Test that a delimiter row that is wider than the line length even at its minimum widths is reported at that row.
+    /// </summary>
     [Fact]
-    public void TableRules_Check_UncertainTable_ReportsNothing() =>
-        Assert.Empty(Findings("| a \\\\| b | c |\n| --- | --- |\n| 1 |\n", LintMarkConfig.Default with { LineLength = 5 }));
+    public void TableRules_Check_DelimiterAtMinimumsWiderThanLimit_IsReportedAtTheDelimiter()
+    {
+        // Arrange: the minimum delimiter row "| :-- | - | --- |" is 17 columns wide; the header 13
+        var text = $"|a|b|c|\n|:--|-|{new string('-', 100)}|\n";
+
+        // Act & Assert: the delimiter row is reported, with the width it has when formatted
+        Assert.Equal(["2:1 table-too-wide"], Findings(text, LintMarkConfig.Default with { LineLength = 14 }));
+        Assert.Contains(
+            "Table is 17 columns wide when formatted; the limit is 14",
+            Rules.Check(Parse(text), LintMarkConfig.Default with { LineLength = 14 }).Select(static finding => finding.Message));
+    }
+
+    /// <summary>
+    ///     Test that a delimiter row that is too wide but can be scaled to the line length is not reported.
+    /// </summary>
+    [Fact]
+    public void TableRules_Check_DelimiterThatCanBeScaled_IsNotReported()
+    {
+        // Arrange: delimiter cells of 10, 20, 30 and 60 dashes (133 columns), scaled to a limit of 60
+        var delimiter = string.Join('|', new[] { 10, 20, 30, 60 }.Select(count => new string('-', count)));
+
+        // Act & Assert: nothing is reported
+        Assert.Empty(Findings($"|a|b|c|d|\n|{delimiter}|\n", LintMarkConfig.Default with { LineLength = 60 }));
+    }
+
+    /// <summary>
+    ///     Test that a long delimiter row that fits the line length is not reported.
+    /// </summary>
+    [Fact]
+    public void TableRules_Check_LongDelimiterThatFits_IsNotReported() =>
+        Assert.Empty(Findings($"| a | b |\n| --- | {new string('-', 100)} |\n", LintMarkConfig.Default with { LineLength = 120 }));
+
+    /// <summary>
+    ///     Test that padding the formatter keeps for Pandoc's column sizing is measured as written: the table is reported
+    ///     although its compact layout would fit.
+    /// </summary>
+    [Fact]
+    public void TableRules_Check_PaddingKeptByThePandocGuard_IsMeasuredAsWritten()
+    {
+        // Arrange: a header padded to 133 columns, which alone makes Pandoc size the columns; compact it would be 15
+        var text = $"| Key | Value{new string(' ', 118)} |\n| --- | --- |\n| k | v |\n";
+
+        // Act & Assert: the padded header is reported
+        Assert.Equal(["1:1 table-too-wide"], Findings(text, LintMarkConfig.Default with { LineLength = 120 }));
+    }
 }

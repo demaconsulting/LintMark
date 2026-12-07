@@ -60,14 +60,40 @@ public class BlocksSubsystemTests
     public void BlocksSubsystem_Tables_PipeTable_IsWrittenCompactOrAligned()
     {
         // Arrange: a table without pipes at its ends
-        const string table = "a|b\n-|-\nlonger cell|x\n";
+        const string table = "a|b\n--|------\nlonger cell|x\n";
 
-        // Act and Assert: the default layout is compact, the configured layout pads the cells, and both are stable
-        BlockFormatterAssertions.AssertFormats(table, "| a | b |\n| --- | --- |\n| longer cell | x |\n");
+        // Act and Assert: the default layout is compact, the configured layout pads the cells to their delimiter cells,
+        // and both are stable
+        BlockFormatterAssertions.AssertFormats(table, "| a | b |\n| -- | ------ |\n| longer cell | x |\n");
         BlockFormatterAssertions.AssertFormats(
             table,
-            "| a           | b   |\n| ----------- | --- |\n| longer cell | x   |\n",
+            "| a  | b      |\n| -- | ------ |\n| longer cell | x      |\n",
             LintMarkConfig.Default with { Tables = TableStyle.Aligned });
+    }
+
+    /// <summary>
+    ///     Test that the widths of the delimiter cells of a table are kept in both layouts, and scaled in proportion only
+    ///     when the delimiter row is wider than the line length.
+    /// </summary>
+    [Fact]
+    public void BlocksSubsystem_Tables_DelimiterWidths_AreKeptOrScaled()
+    {
+        // Arrange: delimiter cells of 1 and 3 dashes, and of 10 and 30 dashes
+        const string narrow = "|a|b|\n|-|:--|\n|1|2|\n";
+        var wide = $"|a|b|\n|{new string('-', 10)}|{new string('-', 30)}|\n|1|2|\n";
+
+        // Act and Assert: the narrow cells are kept in both layouts; the wide ones are kept without a limit and scaled
+        // to 7 and 20 dashes for a limit of 34
+        BlockFormatterAssertions.AssertFormatsSafely(narrow, "| a | b |\n| - | :-- |\n| 1 | 2 |\n");
+        BlockFormatterAssertions.AssertFormatsSafely(
+            narrow,
+            "| a | b   |\n| - | :-- |\n| 1 | 2   |\n",
+            LintMarkConfig.Default with { Tables = TableStyle.Aligned });
+        BlockFormatterAssertions.AssertFormatsSafely(wide, $"| a | b |\n| {new string('-', 10)} | {new string('-', 30)} |\n| 1 | 2 |\n");
+        BlockFormatterAssertions.AssertFormatsSafely(
+            wide,
+            $"| a | b |\n| {new string('-', 7)} | {new string('-', 20)} |\n| 1 | 2 |\n",
+            LintMarkConfig.Default with { LineLength = 34 });
     }
 
     /// <summary>

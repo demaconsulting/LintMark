@@ -50,7 +50,7 @@ public partial class LintMarkEngineTests
         var (exitCode, lines) = Execute(directory, new LintMarkEngine(1), "--fix");
 
         // Assert: the row is never repaired; the finding is there exactly when the rule is on
-        Assert.Equal(Utf8("| a | b |\n| --- | --- |\n| 1 |\n"), File.ReadAllBytes(path));
+        Assert.Equal(Utf8("| a | b |\n| - | - |\n| 1 |\n"), File.ReadAllBytes(path));
         Assert.Equal(reported ? 1 : 0, exitCode);
         Assert.Equal(reported ? ["a.md:3:1: table-column-count Table row has 1 cells; the header has 2"] : [], lines);
     }

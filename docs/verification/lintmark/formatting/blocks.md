@@ -27,7 +27,8 @@ no network access and no Pandoc installation.
   stable and renders the same.
 - Lists are never merged or split, and the structure of lists and quotes is kept.
 - Code, HTML, math, and Pandoc constructs inside containers keep their content.
-- Tables are written in the configured layout and are never repaired.
+- Tables are written in the configured layout with their delimiter widths kept, or scaled when the delimiter row is
+  wider than the line length, and are never repaired.
 - Paragraphs are wrapped only when they overflow, and the result obeys the guard rules.
 - A suppressed rule leaves its block alone, by identifier or by alias.
 
@@ -45,7 +46,10 @@ one space after the marker, and nothing is merged or split.
 item are formatted. Every block keeps its prefix and content.
 
 **Tables are written in the configured layout**: A pipe table without outer pipes is formatted with the compact and with
-the aligned layout, and a table that cannot fit falls back to compact.
+the aligned layout, keeping its delimiter cells, and a table that cannot fit falls back to compact.
+
+**Delimiter widths are kept or scaled**: Delimiter cells of one and three dashes are kept in both layouts, and a
+delimiter row wider than the line length is scaled in proportion to fit it.
 
 **Paragraphs are filled up to the width**: A long paragraph in a list item and in a quote is wrapped with the prefix
 repeated, and a paragraph that fits is unchanged.

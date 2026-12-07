@@ -119,7 +119,7 @@ internal static class RuleCatalog
     public const string TableColumnStyleRuleId = "table-column-style";
 
     /// <summary>
-    ///     The identifier of the configurable lint-only rule that reports a table that is wider than the line length even when compact.
+    ///     The identifier of the configurable lint-only rule that reports a table that is wider than the line length when formatted.
     /// </summary>
     public const string TableTooWideRuleId = "table-too-wide";
 

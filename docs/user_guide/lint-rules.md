@@ -453,14 +453,15 @@ example finding each.
 
 ### table-too-wide
 
-Reports the first line of a pipe table that is wider than `line-length` when the table is written compact, whichever
-layout is configured. A line length of `0` switches the check off.
+Reports the first line of a pipe table that is wider than `line-length` when the table is written as LintMark writes it:
+the configured layout, the actual delimiter row (scaled when it is wider than the line length), and padding kept for
+Pandoc's column widths. A line length of `0` switches the check off.
 
 - **Fix**: Shorten the cells, or move the content out of the table.
 - **Example** (`line-length: 40`):
 
   ```text
-  table-too-wide.md:3:1: table-too-wide Table is 59 columns wide even when compact; the limit is 40
+  table-too-wide.md:3:1: table-too-wide Table is 50 columns wide when formatted; the limit is 40
   ```
 
 ### table-column-count (MD056)

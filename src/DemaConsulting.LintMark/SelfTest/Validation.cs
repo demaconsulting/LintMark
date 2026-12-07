@@ -155,7 +155,7 @@ internal static class Validation
         "- two\n" +
         "\n" +
         "| a | b |\n" +
-        "| --- | --- |\n" +
+        "| - | - |\n" +
         "| 1 | 2 |\n" +
         "\n" +
         "This is *emphasis* text.\n" +

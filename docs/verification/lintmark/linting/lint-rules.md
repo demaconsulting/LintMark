@@ -44,8 +44,10 @@ as used.
 **Fence without a language, unclosed fence, blank line between quotes, shell prompts, a heading without space, and
 asymmetric emphasis are reported**: Valid emphasis and escapes are not.
 
-**Rows with another cell count, a table that is too wide when compact, and grid tables are reported**: An uncertain
-table reports nothing.
+**Rows with another cell count, a table that is too wide when formatted, and grid tables are reported**: The width is
+that of the layout the formatter writes, with its actual delimiter row: a delimiter row that is too wide even at its
+minimum widths and padding kept for Pandoc are reported, while a long delimiter row that fits or can be scaled is not.
+An uncertain table, including one with a pipe inside a code span, reports nothing.
 
 **Engine reports triggered rules in position order**: Findings of all families come out sorted.
 
