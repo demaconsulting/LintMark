@@ -145,6 +145,9 @@ public class TableFormatterTests
     [InlineData("|a|b|\n|-|-|\n|<span title=\"a|b\">x</span>|z|\n")]
     [InlineData("|a|b|\n|-|-|\n|$a|b$|z|\n")]
     [InlineData("|a|b|\n|-|-|\n|<http://x/a|b>|z|\n")]
+    [InlineData("| a | b |\n| --- | --- |\n|<span title=\"a>b|c\">x</span>|y|\n")]
+    [InlineData("| a | b |\n| --- | --- |\n|<span title='a>b|c'>x</span>|y|\n")]
+    [InlineData("| a | b |\n| --- | --- |\n|<!-- a>b|c -->|y|\n")]
     public void TableFormatter_Format_PipeInsideCodeSpanMathOrHtml_IsLeftAsWritten(string input) =>
         Assert.Empty(BlockFormatterAssertions.ApplyFormatter(Formatter, input).Edits);
 

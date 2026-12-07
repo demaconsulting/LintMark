@@ -52,18 +52,19 @@ The block must be accepted by `CanFormat` (not verified).
    included). Edits are added after all are proposed.
 
 **TryParse** returns `null` (so the table is left as written) when the block is not a pipe table, it has fewer than two
-lines, a line cannot be read, the delimiter row is not dashes with optional colons, its cell count differs
-from the header, or the reading disagrees with the parser (`AgreesWithParser`: column count, alignment, row count, and
-the text of every non-empty cell the parser holds). A line is split at every pipe not escaped by a backslash. A pipe
-after two backslashes (parsers disagree) and a tab inside a cell make the line unreadable. So does an unescaped pipe
-inside a code span (a backtick run closed by the next run of the same length), inline math (`$` followed by a
-non-blank, closed by a `$` after a non-blank and not before a digit; `$$…$$`), or raw HTML or an autolink (`<`
-followed by a letter, `/`, `!`, or `?`, up to the next `>`): GFM splits the cell at that pipe while Pandoc keeps one
-cell, so any rewrite would change one of the two renderings. The scan skips escaped openers and is deliberately
-conservative: a false match only leaves a table as written. The first and last pipe of the content are delimiters, not
-cell boundaries. For a row without a closing pipe, the last raw cell (`RawCells`) runs to the end of the line, trailing
-blanks included, as Pandoc's `pipeTableRow` reads it; the trimmed `Cells` do not change, and `Source` keeps the content
-of the line as written. `SeparatorWidths` are the lengths of the trimmed delimiter cells.
+lines, a line cannot be read, the delimiter row is not dashes with optional colons, its cell count differs from the
+header, or the reading disagrees with the parser (`AgreesWithParser`: column count, alignment, row count, and the text
+of every non-empty cell the parser holds). A line is split at every pipe not escaped by a backslash. A pipe after two
+backslashes (parsers disagree) and a tab inside a cell make the line unreadable. So does an unescaped pipe inside a code
+span (a backtick run closed by the next run of the same length), inline math (`$` followed by a non-blank, closed by a
+`$` after a non-blank and not before a digit; `$$…$$`), or raw HTML or an autolink (`<` followed by a letter, `/`, `!`,
+or `?`, up to the next `>` outside a quoted attribute value, a single or double quote after `=`; a comment `<!--` runs
+to the next `-->`; an unclosed comment or quoted value ends at the next `>`): GFM splits the cell at that pipe while
+Pandoc keeps one cell, so any rewrite would change one of the two renderings. The scan skips escaped openers and is
+deliberately conservative: a false match only leaves a table as written. The first and last pipe of the content are
+delimiters, not cell boundaries. For a row without a closing pipe, the last raw cell (`RawCells`) runs to the end of the
+line, trailing blanks included, as Pandoc's `pipeTableRow` reads it; the trimmed `Cells` do not change, and `Source`
+keeps the content of the line as written. `SeparatorWidths` are the lengths of the trimmed delimiter cells.
 
 **Compose** writes the delimiter row with `FitWidths(lineLength)` and the other rows in the first of these layouts that
 keeps Pandoc's decision (below):

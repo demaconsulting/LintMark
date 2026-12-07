@@ -967,7 +967,18 @@ internal sealed class PipeTable
     /// </summary>
     /// <param name="content">The text.</param>
     /// <param name="start">The position of the less-than sign.</param>
-    /// <returns>The position just after the next greater-than sign, or -1 when the sign opens no tag.</returns>
+    /// <returns>
+    ///     The position just after the terminator of the tag, comment or autolink, or -1 when the sign opens no tag.
+    /// </returns>
+    /// <remarks>
+    ///     A greater-than sign inside a quoted attribute value or an HTML comment does not end the raw HTML, so the span must
+    ///     run to the real terminator: otherwise a pipe after such a sign would look like a cell boundary although Pandoc
+    ///     keeps it in its cell. A comment (<c>&lt;!--</c>) runs to the next <c>--&gt;</c>. Elsewhere a single or double quote
+    ///     after an equals sign (blanks allowed between them) opens an attribute value that runs to the next matching quote;
+    ///     a quote anywhere else is plain text, so an apostrophe in an autolink opens nothing. When the comment or the quoted
+    ///     value is not closed on the line, the span falls back to the next greater-than sign, which keeps a stray less-than
+    ///     sign from swallowing the rest of the line.
+    /// </remarks>
     private static int HtmlEnd(string content, int start)
     {
         if (start + 1 >= content.Length || !(char.IsAsciiLetter(content[start + 1]) || content[start + 1] is '/' or '!' or '?'))
@@ -975,8 +986,64 @@ internal sealed class PipeTable
             return -1;
         }
 
+        // An HTML comment ends only at its closing marker, whatever greater-than signs it holds
+        if (content.AsSpan(start).StartsWith("<!--", StringComparison.Ordinal))
+        {
+            var commentClose = content.IndexOf("-->", start + 4, StringComparison.Ordinal);
+            if (commentClose >= 0)
+            {
+                return commentClose + 3;
+            }
+        }
+        else
+        {
+            // A tag ends at the first greater-than sign outside a quoted attribute value
+            var index = start + 1;
+            while (index < content.Length)
+            {
+                var c = content[index];
+                if (c == '>')
+                {
+                    return index + 1;
+                }
+
+                if (c is '"' or '\'' && OpensAttributeValue(content, start, index))
+                {
+                    var quoteClose = content.IndexOf(c, index + 1);
+                    if (quoteClose < 0)
+                    {
+                        break;
+                    }
+
+                    index = quoteClose + 1;
+                    continue;
+                }
+
+                index++;
+            }
+        }
+
+        // An unclosed comment or attribute value is not raw HTML: end at the next greater-than sign as before
         var close = content.IndexOf('>', start + 1);
         return close < 0 ? -1 : close + 1;
+    }
+
+    /// <summary>
+    ///     Determines whether a quote inside a tag opens an attribute value: it follows an equals sign, blanks allowed between.
+    /// </summary>
+    /// <param name="content">The text.</param>
+    /// <param name="start">The position of the less-than sign that opens the tag; the search does not go back past it.</param>
+    /// <param name="quote">The position of the quote.</param>
+    /// <returns><see langword="true"/> when the quote opens an attribute value.</returns>
+    private static bool OpensAttributeValue(string content, int start, int quote)
+    {
+        var index = quote - 1;
+        while (index > start && LineLayout.IsBlankChar(content[index]))
+        {
+            index--;
+        }
+
+        return index > start && content[index] == '=';
     }
 
     /// <summary>
