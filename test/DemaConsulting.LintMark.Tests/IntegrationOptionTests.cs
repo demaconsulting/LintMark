@@ -215,7 +215,7 @@ public class IntegrationOptionTests
         Assert.Equal(0, exitCode);
         Assert.DoesNotContain("a.md:", output);
         Assert.Equal(
-            "* a\n* b\n\n1. x\n1. y\n\n***\n\n_em_ and __st__\n\n~~~text\nc\n~~~\n\n| a      | b   |\n| ------ | --- |\n| longer | x   |\n",
+            "* a\n* b\n\n1. x\n1. y\n\n***\n\n_em_ and __st__\n\n~~~text\nc\n~~~\n\n| a   | b   |\n| --- | --- |\n| longer | x   |\n",
             File.ReadAllText(file));
     }
 

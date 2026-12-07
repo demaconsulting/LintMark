@@ -8,7 +8,7 @@ package LintMark_TableFormatter {
     private import OtsDependencies::*;
 
     part def TableFormatter {
-        doc /* Proposes the edits that write GFM pipe tables in the canonical layout: a pipe at both ends of every line, one blank inside each pipe, and a minimal delimiter row (compact, the default) or every column padded to its widest cell in display columns (aligned), leaving grid tables and tables that cannot be rewritten safely as written (also documents the PipeTable supporting type, the reading of a pipe table into rows and cells, which the table lint rules and the link refactorer share). */
+        doc /* Proposes the edits that write GFM pipe tables in the canonical layout: a pipe at both ends of every line and one blank inside each pipe (compact, the default) or every cell padded to the width of its delimiter cell in display columns (aligned), keeping the dash counts and colons of the delimiter row (Pandoc relative column widths) and scaling them in proportion only when the delimiter row is wider than the line length, with padding that never moves a table across Pandoc's 72-column threshold; grid tables, tables that cannot be rewritten safely, and tables with a pipe inside a code span, math, or raw HTML are left as written (also documents the PipeTable supporting type, the reading of a pipe table into rows and cells and the one layout composer, which the table lint rules and the link refactorer share). */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.LintMark/Formatting/Blocks/TableFormatter.cs");

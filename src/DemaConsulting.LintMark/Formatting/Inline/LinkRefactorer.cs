@@ -201,7 +201,7 @@ internal sealed class LinkRefactorer
     }
 
     /// <summary>
-    ///     Finds the rows of a table that are too wide in the compact layout and can be made to fit by converting their links.
+    ///     Finds the rows of a table that are too wide in the layout the formatter writes and can be made to fit by converting their links.
     /// </summary>
     /// <param name="text">The text of the document.</param>
     /// <param name="layout">The line arithmetic of the document.</param>
@@ -216,13 +216,13 @@ internal sealed class LinkRefactorer
             return;
         }
 
-        var compact = pipe.ComposeCompact();
+        var formatted = pipe.Compose(config.Tables, config.LineLength);
         var links = table.Descendants<LinkInline>().ToList();
         for (var index = 0; index < pipe.Rows.Length; index++)
         {
-            // Only a row that does not fit when compact is considered, and it is judged by what its links would save
+            // Only a row that does not fit as formatted is considered, and it is judged by what its links would save
             var row = pipe.Rows[index];
-            var width = TableFormatter.PrefixWidth(row.Prefix) + TextWidth.Of(compact[index]);
+            var width = TableFormatter.PrefixWidth(row.Prefix) + TextWidth.Of(formatted[index]);
             if (width <= config.LineLength)
             {
                 continue;

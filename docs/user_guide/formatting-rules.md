@@ -658,17 +658,20 @@ Writes a pipe at the start and at the end of every line of a table.
 
 - **Setting**: none.
 - **Before**: `a | b`, `-|-`, `1 | 2` on three lines.
-- **After**: `| a | b |`, `| --- | --- |`, `| 1 | 2 |`.
+- **After**: `| a | b |`, `| - | - |`, `| 1 | 2 |`.
 
 ### table-column-style (MD060)
 
 Writes the cells of a table in the layout of the setting `tables`: the compact layout, with one blank on each side of a
-cell and a short delimiter row, or the aligned layout, with every column padded to its widest cell. The aligned layout
-is used only when the table fits the line length.
+cell, or the aligned layout, with every cell padded to the width of its cell in the delimiter row. The aligned layout
+is used only when the table fits the line length. The separator dash counts are treated as content, because Pandoc uses
+them for the column widths: the dashes and colons of every delimiter cell are kept, and scaled in proportion only when
+the delimiter row is wider than the line length. Padding is never changed in a way that would switch Pandoc between
+content-sized and proportional columns.
 
 - **Setting**: `tables`: `compact` or `aligned`. The default is `compact`.
 - **Before**: `|---|:-:|` as the delimiter row.
-- **After** (default setting): `| --- | :---: |`.
+- **After** (default setting): `| --- | :-: |`.
 
 ## Links
 

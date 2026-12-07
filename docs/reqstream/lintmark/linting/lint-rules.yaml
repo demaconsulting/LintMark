@@ -59,14 +59,18 @@ sections:
               - id: LintMark-Linting-LintRules-Tables
                 title: >-
                   The LintRules unit shall report table rows whose cell count differs from the header, and tables whose
-                  compact layout is wider than the line length, and shall report nothing for tables it cannot read with
-                  certainty.
+                  formatted layout, with its actual delimiter row, is wider than the line length, and shall report
+                  nothing for tables it cannot read with certainty.
                 justification: |
                   Malformed rows are dropped or misaligned by renderers, and an over-wide table cannot be wrapped. A
                   false report on an unusual table would be worse than silence.
                 tests:
                   - TableRules_Check_RowsWithOtherCellCounts_AreReportedAtTheRow
-                  - TableRules_Check_TableTooWideWhenCompact_IsReportedAtTheFirstWideLine
+                  - TableRules_Check_TableTooWideWhenFormatted_IsReportedAtTheFirstWideLine
+                  - TableRules_Check_DelimiterAtMinimumsWiderThanLimit_IsReportedAtTheDelimiter
+                  - TableRules_Check_DelimiterThatCanBeScaled_IsNotReported
+                  - TableRules_Check_LongDelimiterThatFits_IsNotReported
+                  - TableRules_Check_PaddingKeptByThePandocGuard_IsMeasuredAsWritten
                   - TableRules_Check_GridTable_IsReportedWithoutOtherFindings
                   - TableRules_Check_UncertainTable_ReportsNothing
 

@@ -71,19 +71,27 @@ file: [[#table]]):
 
 The setting `tables` chooses the layout (`table-column-style`):
 
-- `compact`, the default: one blank on each side of a cell and a short
-  delimiter row, `| --- |`. A change to one row never changes another.
-- `aligned`: every column padded to its widest cell. A table that would be
-  wider than `line-length` that way is written compact.
+- `compact`, the default: one blank on each side of a cell. A change to one
+  row never changes another.
+- `aligned`: every cell padded to the width of its delimiter cell; a wider
+  cell is written as it is. A table that would be wider than `line-length`
+  that way is written compact.
 
-Alignment markers such as `:---:` are kept. Grid tables and tables in
-footnotes are left as written.
+The dashes and colons of the delimiter row are content: Pandoc sizes the
+columns by them when a line of the table is wider than 72 columns. They are
+kept in both layouts, and scaled in proportion only when the delimiter row
+is wider than `line-length` (at least three dashes plus the colons per
+column). Padding is never changed in a way that moves a table across
+Pandoc's 72 columns; such rows are kept as written.
+
+Grid tables, tables in footnotes, and tables with a pipe inside a code span,
+math, or HTML are left as written (write `\|` to have them formatted).
 
 ## Table checks
 
 Four lint-only rules report what no rewrite fixes:
 
-- `table-too-wide`: a table is wider than `line-length` even when compact.
+- `table-too-wide`: a table is wider than `line-length` when formatted.
 - `table-column-count` (`MD056`): a row has another number of cells than
   the header.
 - `grid-table-invalid`: a line looks like a grid table border but the table

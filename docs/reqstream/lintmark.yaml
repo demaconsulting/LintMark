@@ -565,6 +565,21 @@ sections:
         tests:
           - LintMark_Tables_DefaultCompactAndAlignedSetting_AreLaidOut
 
+      - id: LintMark-System-TableWidths
+        title: >-
+          The tool shall keep the relative column widths that the delimiter row of a pipe table encodes and the
+          renderer's choice to apply them, scaling the widths in proportion only when the delimiter row is wider than
+          the line length.
+        tags: [system]
+        justification: |
+          Pandoc sizes the columns of a pipe table by the dashes of its delimiter row whenever a line of the table is
+          wider than 72 columns, so authors tune those dashes to lay out their documents; a formatter that resets
+          them, or that moves a table across that limit, silently changes the generated documents.
+        children:
+          - LintMark-Formatting-Blocks-TableWidths
+        tests:
+          - LintMark_Tables_DelimiterWidths_AreKeptOrScaledToFit
+
       - id: LintMark-System-LinkRefactor
         title: >-
           The tool shall, only when enabled, convert long inline links to reference links with one block of

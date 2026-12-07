@@ -1,8 +1,8 @@
 ---
 # Software Unit Requirements for the TableFormatter Unit
 #
-# The TableFormatter unit writes each pipe table in the compact or aligned layout and leaves tables it cannot read with
-# certainty as written.
+# The TableFormatter unit writes each pipe table in the compact or aligned layout, keeps the column widths its delimiter
+# row encodes for Pandoc, and leaves tables it cannot read with certainty as written.
 
 sections:
   - title: LintMark Requirements
@@ -15,8 +15,8 @@ sections:
                 requirements:
                   - id: LintMark-Formatting-Blocks-TableFormatter-PipeStyle
                     title: >-
-                      The TableFormatter unit shall write every line of a pipe table with a pipe at both ends, one
-                      blank inside each pipe, and a minimal delimiter row, keeping the text of each cell.
+                      The TableFormatter unit shall write every line of a pipe table with a pipe at both ends and, in
+                      the compact layout, one blank inside each pipe, keeping the text of each cell.
                     justification: |
                       A uniform table layout is readable and gives small diffs, and the cell text is the content
                       of the document, so only the blanks around it may change.
@@ -25,31 +25,87 @@ sections:
                       - TableFormatter_Format_CompactTable_ProposesNothing
                       - TableFormatter_Format_TableInContainer_KeepsThePrefix
                       - TableFormatter_Format_Edits_CarryTheRuleOfTheChange
-                      - PipeTable_ComposeCompact_Table_WritesOneBlankInsideEachPipe
+                      - TableFormatter_Format_PipeInsideLinkText_SplitsTheCellAsTheParserDoes
+                      - PipeTable_Compose_Compact_WritesOneBlankInsideEachPipe
 
                   - id: LintMark-Formatting-Blocks-TableFormatter-Aligned
                     title: >-
-                      The TableFormatter unit shall pad every column to its widest cell when the aligned style is
-                      configured, and fall back to the compact layout when an aligned line would exceed the line length.
+                      The TableFormatter unit shall pad every cell to the width of its delimiter cell when the aligned
+                      style is configured, writing a wider cell as it is, and fall back to the compact layout when an
+                      aligned line would exceed the line length.
                     justification: |
-                      Aligned columns read well in plain text, but a layout that makes lines too wide would trade
-                      one problem for another, so the compact layout is the limit.
+                      Aligned columns read well in plain text, but the delimiter row carries the column widths the
+                      renderer uses, so the padding follows it rather than the content; a layout that makes lines too
+                      wide would trade one problem for another, so the compact layout is the limit.
                     tests:
-                      - TableFormatter_Format_AlignedLayout_PadsTheColumns
+                      - TableFormatter_Format_AlignedLayout_PadsToTheDelimiterWidths
+                      - TableFormatter_Format_AlignedWideCharacters_PadToTheDelimiterWidth
                       - TableFormatter_Format_AlignedTableInContainer_KeepsThePrefix
                       - TableFormatter_Format_AlignedTableThatDoesNotFit_FallsBackToCompact
-                      - TableFormatter_Format_AlignedAndCompactInputs_GiveTheSameResult
-                      - PipeTable_ComposeAligned_Table_PadsToTheWidestCell
+                      - TableFormatter_Format_AlignedInputs_DependOnTheDelimiterRow
+                      - PipeTable_Compose_Aligned_PadsToTheDelimiterWidths
+
+                  - id: LintMark-Formatting-Blocks-TableFormatter-DelimiterWidths
+                    title: >-
+                      The TableFormatter unit shall keep the number of dashes and the alignment colons of every
+                      delimiter cell in both layouts when the delimiter row fits the line length.
+                    justification: |
+                      Pandoc sizes the columns of a wide pipe table in proportion to the dashes and colons of the
+                      delimiter cells, so they are content chosen by the author: changing them changes the rendered
+                      column widths.
+                    tests:
+                      - TableFormatter_Format_DelimiterWidths_AreKeptExactly
+                      - TableFormatter_Format_TableWithWidthIntent_KeepsTheDelimiterRow
+                      - TableFormatter_Format_TableWithLongDelimiter_ProposesNothing
+                      - TableFormatter_Format_NoEndPipes_KeepsTheDelimiterCounts
+                      - PipeTable_TryParse_Table_ReadsCellsPipesAndAlignment
+                      - PipeTable_Compose_ComposedTable_IsStable
+
+                  - id: LintMark-Formatting-Blocks-TableFormatter-DelimiterShrink
+                    title: >-
+                      The TableFormatter unit shall, when the delimiter row with its prefix is wider than the line
+                      length, scale the delimiter cells in proportion to fit it, rounding by largest remainder, keeping
+                      at least three dashes plus the colons of each column and never widening a column.
+                    justification: |
+                      A delimiter row that does not fit the line length is the one case where the widths must change;
+                      scaling them in proportion keeps the relative column widths as close to the author's as whole
+                      dashes allow.
+                    tests:
+                      - TableFormatter_Format_DelimiterWiderThanLineLength_IsScaledInProportion
+                      - TableFormatter_Format_DelimiterScaling_KeepsMinimumsAndNarrowColumns
+                      - TableFormatter_Format_DelimiterMinimumsDoNotFit_WritesTheMinimums
+                      - PipeTable_ScaleWidths_Widths_UseLargestRemainder
+
+                  - id: LintMark-Formatting-Blocks-TableFormatter-PandocThreshold
+                    title: >-
+                      The TableFormatter unit shall not change the blanks around the cells of a table in a way that
+                      moves its widest line, by Pandoc's measure, across 72 columns, keeping the padding as written
+                      instead.
+                    justification: |
+                      Pandoc applies the delimiter widths only to a table with a line wider than 72 columns, so adding
+                      or removing padding across that limit would switch the rendered table between content-sized and
+                      proportional columns.
+                    tests:
+                      - TableFormatter_Format_PaddingThatMakesPandocUseWidths_IsKept
+                      - TableFormatter_Format_BlanksThatWouldMakePandocUseWidths_AreNotAdded
+                      - TableFormatter_Format_AlignedPaddingThatWouldCrossTheThreshold_FallsBackToCompact
+                      - TableFormatter_Format_NoEndPipesUnderTheGuard_AddsPipesWithoutBlanks
+                      - TableFormatter_Format_NoLayoutKeepsPandocChoice_LeavesTableAsWritten
+                      - TableFormatter_Format_TrailingBlanksOfRowWithoutEndPipe_AreKeptInLastCell
 
                   - id: LintMark-Formatting-Blocks-TableFormatter-InvalidLeftAlone
                     title: >-
-                      The TableFormatter unit shall leave a table as written when it is not a pipe table or cannot be
-                      read with certainty, and never add or remove cells of a row with another length.
+                      The TableFormatter unit shall leave a table as written when it is not a pipe table, cannot be
+                      read with certainty, or has an unescaped pipe inside a code span, inline math, or raw HTML, and
+                      never add or remove cells of a row with another length.
                     justification: |
-                      Inventing or dropping content, or guessing at a table the parser reads differently, would
-                      damage the document, so the formatter must stay out of those cases.
+                      Inventing or dropping content, or guessing at a table the parsers read differently (GFM splits a
+                      cell at a pipe inside a code span, Pandoc does not), would damage the document, so the formatter
+                      must stay out of those cases.
                     tests:
                       - TableFormatter_CanFormat_Blocks_AcceptsOnlyPipeTables
                       - TableFormatter_Format_RowsOfOtherLength_AreNeverRepaired
                       - TableFormatter_Format_UncertainTable_IsLeftAsWritten
+                      - TableFormatter_Format_PipeInsideCodeSpanMathOrHtml_IsLeftAsWritten
                       - PipeTable_TryParse_UncertainOrOtherBlock_ReturnsNull
+                      - PipeTable_TryParse_PipeOutsideInlineSpans_IsRead

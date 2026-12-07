@@ -49,7 +49,7 @@ are converted together, or not at all, with the message of the finding).
    the brackets plus the label that the link text alone gives (`LinkLabelAllocator.DeriveBase`). The decision never
    depends on which labels happen to be free, so a second run converts nothing more.
 4. A table row is a unit when `InTables` is on, the line length is not 0, `table-column-style` is not suppressed, the
-   row in the compact layout (`PipeTable.ComposeCompact`, with its prefix) is wider than the line length, and the
+   row as the formatter writes it (`PipeTable.Compose`, with its prefix) is wider than the line length, and the
    conversion of every convertible link of the row makes it fit; the links of the row are converted together.
 5. Allocate a label for each link in document order (`Allocate`): reuse the label of an existing definition or an
    earlier link with the same destination and title; otherwise take the base label, or the base with `-2`, `-3`

@@ -29,28 +29,34 @@ using Markdig.Syntax;
 namespace DemaConsulting.LintMark.Formatting.Blocks;
 
 /// <summary>
-///     Writes GFM pipe tables in the canonical layout: a pipe at both ends of every line, one blank inside each pipe
-///     and a minimal delimiter row (compact, the default), or every column padded to its widest cell (aligned).
+///     Writes GFM pipe tables in the canonical layout: a pipe at both ends of every line and one blank inside each pipe
+///     (compact, the default), or every cell padded to the width of its delimiter cell (aligned), always keeping the
+///     column widths the delimiter row encodes.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The compact layout depends only on the cells of a table, so editing one row never changes another row: the
-///         reason it is the default (smaller diffs, fewer merge conflicts). The aligned layout is opt-in
-///         (<see cref="TableStyle.Aligned"/>); it is used for a table only when every line of it fits the line length,
-///         and the table is written compact otherwise. The text of every cell is taken from the source and written back
-///         unchanged (escapes such as <c>\|</c>, code spans and inline HTML survive byte for byte); only the blanks around
-///         the cells, the delimiter row and the pipes at the ends of the lines change. The alignment markers of the
-///         delimiter row (<c>:---</c>, <c>:---:</c>, <c>---:</c>) are kept. The prefix of every line (block quote markers,
-///         list markers, indentation) is never touched, and so a table inside a list item or a block quote keeps it.
+///         The number of dashes and the colons of every delimiter cell are content, not layout: Pandoc sizes the columns of
+///         a pipe table in proportion to them whenever a line of the table is wider than its column limit (see
+///         <see cref="PipeTable.PandocColumns"/>). They are therefore written back exactly as they are, and changed only
+///         when the delimiter row does not fit the line length, where they are scaled in proportion (see
+///         <see cref="PipeTable.Compose"/>). The padding of the cells never moves a table across Pandoc's threshold.
+///     </para>
+///     <para>
+///         The compact layout depends only on the cells and the delimiter row of a table, so editing one row never
+///         changes another row: the reason it is the default (smaller diffs, fewer merge conflicts). The aligned layout is
+///         opt-in (<see cref="TableStyle.Aligned"/>); it pads every cell to the width of its delimiter cell and is used for
+///         a table only when every line of it fits the line length. The text of every cell is taken from the source and
+///         written back unchanged (escapes such as <c>\|</c>, code spans and inline HTML survive byte for byte); only the
+///         blanks around the cells and the pipes at the ends of the lines change. The prefix of every line (block quote
+///         markers, list markers, indentation) is never touched, and so a table inside a list item or a block quote keeps it.
 ///     </para>
 ///     <para>
 ///         Rows that have more or fewer cells than the header are written with the cells they have: a parser pads or
 ///         ignores cells silently, and inventing or dropping content is not the formatter's business (the lint-only
 ///         <c>table-column-count</c> rule reports them). Pandoc grid tables are another block kind and are not
 ///         accepted. A table is left as written when it cannot be read with certainty (see <see cref="PipeTable"/>) or lies
-///         in a footnote. The table extension of the parser splits a line at every unescaped pipe, even inside a code span, a link
-///         or an HTML attribute, exactly as <see cref="PipeTable"/> does, and the rewrite changes only blanks and the pipes at the
-///         ends of the lines, so no further check of the result is needed.
+///         in a footnote; in particular a table with an unescaped pipe inside a code span, inline math or raw HTML is left
+///         as written, because GFM splits the cell at that pipe and Pandoc does not.
 ///     </para>
 ///     <para>
 ///         Thread safety: the instance holds only immutable data; one instance serves every worker thread.
@@ -102,16 +108,8 @@ internal sealed class TableFormatter : IBlockFormatter
             return;
         }
 
-        // Choose the layout: aligned when it is asked for and every line fits, compact otherwise
-        var lines = table.ComposeCompact();
-        if (context.Config.Tables == TableStyle.Aligned)
-        {
-            var aligned = table.ComposeAligned();
-            if (Fits(table, aligned, context.Config.LineLength))
-            {
-                lines = aligned;
-            }
-        }
+        // Compose the table: the configured layout with the delimiter widths kept (or scaled to fit the line length)
+        var lines = table.Compose(context.Config.Tables, context.Config.LineLength);
 
         // Propose one edit for every line whose content differs
         var proposed = new List<TextEdit>();
@@ -129,31 +127,6 @@ internal sealed class TableFormatter : IBlockFormatter
         {
             edits.Add(edit);
         }
-    }
-
-    /// <summary>
-    ///     Determines whether every line of a layout, with its prefix, fits the line length.
-    /// </summary>
-    /// <param name="table">The table.</param>
-    /// <param name="lines">The content of every line of the layout.</param>
-    /// <param name="limit">The line length; 0 means no limit.</param>
-    /// <returns><see langword="true"/> when no limit is set or no line is wider than the limit.</returns>
-    private static bool Fits(PipeTable table, ImmutableArray<string> lines, int limit)
-    {
-        if (limit == 0)
-        {
-            return true;
-        }
-
-        for (var index = 0; index < lines.Length; index++)
-        {
-            if (PrefixWidth(table.Rows[index].Prefix) + TextWidth.Of(lines[index]) > limit)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /// <summary>
@@ -194,19 +167,22 @@ internal sealed class TableFormatter : IBlockFormatter
 }
 
 /// <summary>
-///     The source of a GFM pipe table read line by line, and the two canonical layouts it can be written in.
+///     The source of a GFM pipe table read line by line, and the layouts it can be written in.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The parser decides which lines are a table; this type reads the cells from the source text of those lines
 ///         (never from the inline content the parser builds), so that the text of a cell survives byte for byte. A line is split
-///         at every pipe that is not escaped by a backslash (inside a code span too, as GFM does); the pipe that starts
-///         the content and the one that ends it are delimiters, not cell boundaries; the blanks around a cell are
-///         dropped. The prefix of a line (quote markers, list markers, indentation) is kept apart and never changes.
+///         at every pipe that is not escaped by a backslash; the pipe that starts the content and the one that ends it are
+///         delimiters, not cell boundaries; the blanks around a cell are dropped from <see cref="PipeTableRow.Cells"/> and
+///         kept in <see cref="PipeTableRow.RawCells"/>. The prefix of a line (quote markers, list markers, indentation) is
+///         kept apart and never changes. The width of every delimiter cell (its dashes and colons) is kept in
+///         <see cref="SeparatorWidths"/>, because Pandoc sizes the columns by it.
 ///     </para>
 ///     <para>
 ///         A table is read only when the reading is certain: a pipe that follows two or more backslashes (the parsers
-///         disagree whether it is escaped), a tab inside a cell, a delimiter row that is not one, or a result that does not
+///         disagree whether it is escaped), an unescaped pipe inside a code span, inline math or raw HTML (GFM splits the
+///         cell there, Pandoc does not), a tab inside a cell, a delimiter row that is not one, or a result that does not
 ///         agree with the parser's own view of the table (the number of columns, their alignment and the number of rows)
 ///         makes <see cref="TryParse"/> return <see langword="null"/>, and the table is then left as written.
 ///     </para>
@@ -217,19 +193,55 @@ internal sealed class TableFormatter : IBlockFormatter
 internal sealed class PipeTable
 {
     /// <summary>
-    ///     The fewest characters a delimiter cell of the aligned layout has (three dashes, or the colons and dashes they replace).
+    ///     Pandoc's default column limit (its <c>--columns</c> option): when a line of a pipe table, by Pandoc's measure, is
+    ///     wider than this, Pandoc sizes the columns in proportion to the widths of the delimiter cells; otherwise it sizes
+    ///     them to their content.
     /// </summary>
-    private const int MinimumColumnWidth = 3;
+    /// <remarks>
+    ///     Pandoc measures a table as the larger of the sum of the delimiter cell widths and the sum of the raw widths of the
+    ///     first cells of every other row (blanks around the cells included), plus one for every pipe a full row has. A
+    ///     rewrite must not move that measure across this limit, or the rendered column widths change.
+    /// </remarks>
+    internal const int PandocColumns = 72;
+
+    /// <summary>
+    ///     The fewest dashes a scaled delimiter cell keeps (the colons of its alignment come on top).
+    /// </summary>
+    private const int MinimumDashes = 3;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="PipeTable"/> class.
     /// </summary>
     /// <param name="rows">Every line of the table: the header row, the delimiter row and the body rows.</param>
     /// <param name="alignments">The alignment of every column the delimiter row declares.</param>
-    private PipeTable(ImmutableArray<PipeTableRow> rows, ImmutableArray<TableAlignment> alignments)
+    /// <param name="separatorWidths">The width of every delimiter cell: its dashes and colons.</param>
+    private PipeTable(ImmutableArray<PipeTableRow> rows, ImmutableArray<TableAlignment> alignments, ImmutableArray<int> separatorWidths)
     {
         Rows = rows;
         Alignments = alignments;
+        SeparatorWidths = separatorWidths;
+    }
+
+    /// <summary>
+    ///     How the cells of a body or header row are written in a layout.
+    /// </summary>
+    private enum RowStyle
+    {
+        /// <summary>
+        ///     One blank inside each pipe.
+        /// </summary>
+        Compact,
+
+        /// <summary>
+        ///     Every cell padded to the width of its delimiter cell when it fits in it.
+        /// </summary>
+        Aligned,
+
+        /// <summary>
+        ///     The row as written, with only the missing end pipes added and the trailing blanks of a row without a closing pipe
+        ///     kept inside its last cell.
+        /// </summary>
+        Authored
     }
 
     /// <summary>
@@ -241,6 +253,12 @@ internal sealed class PipeTable
     ///     Gets the alignment of every column, as the delimiter row declares them.
     /// </summary>
     public ImmutableArray<TableAlignment> Alignments { get; }
+
+    /// <summary>
+    ///     Gets the width of every delimiter cell as written: its dashes plus its colons (Pandoc's relative column width).
+    /// </summary>
+    /// <remarks>Every width is at least one more than the number of colons of the column (a delimiter cell has a dash).</remarks>
+    public ImmutableArray<int> SeparatorWidths { get; }
 
     /// <summary>
     ///     Gets the number of columns, which is the number of cells of the header row.
@@ -289,68 +307,308 @@ internal sealed class PipeTable
         }
 
         // The reading must agree with the parser on what the table is
-        return AgreesWithParser(layout.Text, table, alignments, rows) ? new PipeTable(rows.ToImmutable(), alignments) : null;
-    }
-
-    /// <summary>
-    ///     Writes the table in the compact layout: one blank inside each pipe, no alignment of the columns.
-    /// </summary>
-    /// <returns>The content of every line (without its prefix), in the order of <see cref="Rows"/>.</returns>
-    public ImmutableArray<string> ComposeCompact()
-    {
-        var lines = ImmutableArray.CreateBuilder<string>(Rows.Length);
-        for (var index = 0; index < Rows.Length; index++)
+        if (!AgreesWithParser(layout.Text, table, alignments, rows))
         {
-            lines.Add(index switch
-            {
-                1 => Join(Alignments.Select(static alignment => Delimiter(alignment, 0))),
-                _ when IsPlainText(index) => Rows[index].Cells[0],
-                _ => Join(Rows[index].Cells)
-            });
+            return null;
         }
 
-        return lines.ToImmutable();
+        // A delimiter cell holds only dashes and colons, so its length is its width
+        var separatorWidths = rows[1].Cells.Select(static cell => cell.Length).ToImmutableArray();
+        return new PipeTable(rows.ToImmutable(), alignments, separatorWidths);
     }
 
     /// <summary>
-    ///     Writes the table in the aligned layout: every column as wide as its widest cell (at least three characters).
+    ///     Writes the table in the configured layout, keeping the column widths the delimiter row encodes.
     /// </summary>
+    /// <param name="style">The configured layout: compact (one blank inside each pipe) or aligned (cells padded to their delimiter cell).</param>
+    /// <param name="lineLength">The line length; 0 means no limit.</param>
     /// <returns>The content of every line (without its prefix), in the order of <see cref="Rows"/>.</returns>
     /// <remarks>
-    ///     The width is that of the text of the cell as written (a <c>\|</c> counts for its two characters, because the
-    ///     source is what is being aligned), measured in terminal columns.
+    ///     <para>
+    ///         This is the one layout the formatter writes and the lint rules measure. The delimiter cells keep their dashes
+    ///         and colons (see <see cref="FitWidths"/>, which scales them only when the delimiter row does not fit the line
+    ///         length). The other rows are written in the first layout of this list that keeps Pandoc's choice between
+    ///         content-sized and dash-proportional columns (see <see cref="PandocColumns"/>):
+    ///     </para>
+    ///     <list type="number">
+    ///         <item>aligned, when it is configured and every line of it with its prefix fits the line length;</item>
+    ///         <item>compact;</item>
+    ///         <item>
+    ///             the rows as written, with only the missing end pipes added and the trailing blanks of a row without a
+    ///             closing pipe kept inside its last cell (Pandoc counts them in that cell).
+    ///         </item>
+    ///     </list>
+    ///     <para>
+    ///         When none keeps the choice and the delimiter row was not scaled, every line is returned exactly as written, so
+    ///         the table gets no edit: this happens when a trailing pipe cannot be added safely because a row ends in a
+    ///         backslash or is a lone pipe. When scaling shrank the delimiter row below the limit, the first candidate is
+    ///         written: the loss is unavoidable. The choice depends only on the cells, the widths and the side of the limit,
+    ///         which the result keeps, so composing the composed table again gives the same lines.
+    ///     </para>
     /// </remarks>
-    public ImmutableArray<string> ComposeAligned()
+    public ImmutableArray<string> Compose(TableStyle style, int lineLength)
     {
-        // A column is as wide as its widest cell; a row with more cells than the header adds columns of its own
-        var columns = Rows.Max(static row => row.Cells.Length);
-        var widths = new int[columns];
-        Array.Fill(widths, MinimumColumnWidth);
-        for (var index = 0; index < Rows.Length; index++)
-        {
-            if (index == 1 || IsPlainText(index))
-            {
-                continue;
-            }
+        // The delimiter widths: as written, or scaled when the delimiter row is wider than the line length
+        var widths = FitWidths(lineLength);
 
-            for (var column = 0; column < Rows[index].Cells.Length; column++)
+        // The candidate layouts, in order of preference
+        var candidates = new List<ImmutableArray<string>>(3);
+        if (style == TableStyle.Aligned && Layout(widths, RowStyle.Aligned) is { } aligned && Fits(aligned, lineLength))
+        {
+            candidates.Add(aligned);
+        }
+
+        candidates.Add(Layout(widths, RowStyle.Compact)!.Value);
+        if (Layout(widths, RowStyle.Authored) is { } authored)
+        {
+            candidates.Add(authored);
+        }
+
+        // The first candidate on the same side of Pandoc's limit as the table as written
+        var usesWidths = PandocWidth(Rows.Select(static row => row.RawCells), SeparatorWidths) > PandocColumns;
+        foreach (var candidate in candidates)
+        {
+            var raw = candidate.Select(static line => SplitRaw(line)?.Segments ?? [line]);
+            if (PandocWidth(raw, widths) > PandocColumns == usesWidths)
             {
-                widths[column] = Math.Max(widths[column], TextWidth.Of(Rows[index].Cells[column]));
+                return candidate;
             }
         }
 
+        // No layout keeps Pandoc's choice: a table whose delimiter row was not scaled is left exactly as written; a scaled
+        // one gets the first candidate, since its widths change Pandoc's measure anyway
+        return widths.SequenceEqual(SeparatorWidths) ? [.. Rows.Select(static row => row.Source)] : candidates[0];
+    }
+
+    /// <summary>
+    ///     Chooses the width of every delimiter cell: as written when the delimiter row fits the line length, scaled in
+    ///     proportion otherwise.
+    /// </summary>
+    /// <param name="lineLength">The line length; 0 means no limit.</param>
+    /// <returns>The width (dashes plus colons) of every delimiter cell.</returns>
+    /// <remarks>
+    ///     The delimiter row with one blank inside each pipe is <c>Σw + 3n + 1</c> columns wide. When that, with the prefix of
+    ///     the line, exceeds the line length, the widths are scaled to the budget <c>lineLength − prefix − (3n + 1)</c>
+    ///     with <see cref="ScaleWidths"/>. A column keeps at least three dashes plus its colons, or its own width when that
+    ///     is smaller, so that scaling never widens a column. When the minimums do not fit either, they are written, and the
+    ///     <c>table-too-wide</c> rule reports the line.
+    /// </remarks>
+    internal ImmutableArray<int> FitWidths(int lineLength)
+    {
+        // Without a limit, or when the delimiter row fits, the widths are kept exactly
+        var structure = (3 * ColumnCount) + 1;
+        var prefix = TableFormatter.PrefixWidth(Rows[1].Prefix);
+        if (lineLength == 0 || prefix + SeparatorWidths.Sum() + structure <= lineLength)
+        {
+            return SeparatorWidths;
+        }
+
+        // Otherwise scale them to the room the line leaves, never below the minimum of a column
+        var minimums = SeparatorWidths.Select((width, column) => Math.Min(width, MinimumDashes + Colons(Alignments[column]))).ToArray();
+        return ScaleWidths(SeparatorWidths, minimums, lineLength - prefix - structure);
+    }
+
+    /// <summary>
+    ///     Scales widths in proportion to a budget, keeping every width at or above its minimum.
+    /// </summary>
+    /// <param name="widths">The widths to scale; every one at least 1.</param>
+    /// <param name="minimums">The minimum of every width, as many as <paramref name="widths"/>; each between 0 and its width.</param>
+    /// <param name="budget">The sum the result should have; expected to be less than the sum of <paramref name="widths"/>.</param>
+    /// <returns>
+    ///     The minimums when their sum is at least the budget; otherwise widths that sum to the budget, each between its
+    ///     minimum and its original width.
+    /// </returns>
+    /// <remarks>
+    ///     <para>
+    ///         The proportional share of a column is <c>w·B/W</c>. A column whose share is below its minimum is fixed at the
+    ///         minimum and the shares of the others are computed again from what is left (water-filling), until no more
+    ///         columns are fixed. The shares are then rounded down, and the units left over go one each to the columns with
+    ///         the largest fractional parts (the largest-remainder method), ties going to the wider original column and then
+    ///         to the leftmost: for a fixed sum this keeps every width closest to its share, and so the ratios closest to the
+    ///         original. The arithmetic is exact (integers), so the result is deterministic.
+    ///     </para>
+    ///     <para>Pure and thread-safe.</para>
+    /// </remarks>
+    internal static ImmutableArray<int> ScaleWidths(IReadOnlyList<int> widths, IReadOnlyList<int> minimums, int budget)
+    {
+        // When even the minimums do not fit, nothing better than them exists
+        var count = widths.Count;
+        if (budget <= minimums.Sum())
+        {
+            return [.. minimums];
+        }
+
+        // Fix every column whose share is below its minimum, and repeat with what is left until none is fixed
+        var free = Enumerable.Repeat(true, count).ToArray();
+        long left;
+        long weight;
+        bool fixedAny;
+        do
+        {
+            left = budget - Enumerable.Range(0, count).Where(column => !free[column]).Sum(column => (long)minimums[column]);
+            weight = Enumerable.Range(0, count).Where(column => free[column]).Sum(column => (long)widths[column]);
+            fixedAny = false;
+            for (var column = 0; column < count; column++)
+            {
+                if (free[column] && widths[column] * left < minimums[column] * weight)
+                {
+                    free[column] = false;
+                    fixedAny = true;
+                }
+            }
+        }
+        while (fixedAny);
+
+        // Round the shares of the free columns down, and give the units left over to the largest remainders
+        var result = minimums.ToArray();
+        var remainders = new long[count];
+        var spare = left;
+        for (var column = 0; column < count; column++)
+        {
+            if (free[column])
+            {
+                result[column] = (int)(widths[column] * left / weight);
+                remainders[column] = widths[column] * left % weight;
+                spare -= result[column];
+            }
+        }
+
+        var order = Enumerable.Range(0, count)
+            .Where(column => free[column])
+            .OrderByDescending(column => remainders[column])
+            .ThenByDescending(column => widths[column])
+            .ThenBy(column => column);
+        foreach (var column in order.Take((int)spare))
+        {
+            result[column]++;
+        }
+
+        return [.. result];
+    }
+
+    /// <summary>
+    ///     Determines whether every line of a layout, with its prefix, fits the line length.
+    /// </summary>
+    /// <param name="lines">The content of every line of the layout.</param>
+    /// <param name="limit">The line length; 0 means no limit.</param>
+    /// <returns><see langword="true"/> when no limit is set or no line is wider than the limit.</returns>
+    private bool Fits(ImmutableArray<string> lines, int limit)
+    {
+        if (limit == 0)
+        {
+            return true;
+        }
+
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (TableFormatter.PrefixWidth(Rows[index].Prefix) + TextWidth.Of(lines[index]) > limit)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Measures a table as Pandoc does to decide whether its columns are sized by the delimiter cells.
+    /// </summary>
+    /// <param name="rows">The raw cells of every line, in the order of <see cref="Rows"/> (the delimiter row is skipped).</param>
+    /// <param name="widths">The widths of the delimiter cells.</param>
+    /// <returns>
+    ///     The larger of the sum of the delimiter widths and the widest row (the raw widths of its first cells, one for each
+    ///     column, blanks included), plus one for every pipe of a full row.
+    /// </returns>
+    /// <remarks>
+    ///     A line of text without pipes ends a Pandoc table and is not measured. The widths are display widths
+    ///     (<see cref="TextWidth"/>), the closest available match to Pandoc's own measure; the two can differ only for unusual
+    ///     emoji or combining sequences.
+    /// </remarks>
+    private int PandocWidth(IEnumerable<ImmutableArray<string>> rows, ImmutableArray<int> widths)
+    {
+        var widest = widths.Sum();
+        var index = 0;
+        foreach (var raw in rows)
+        {
+            if (index != 1 && !IsPlainText(index))
+            {
+                widest = Math.Max(widest, raw.Take(ColumnCount).Sum(TextWidth.Of));
+            }
+
+            index++;
+        }
+
+        return widest + ColumnCount + 1;
+    }
+
+    /// <summary>
+    ///     Writes every line of the table with the given delimiter widths and row style.
+    /// </summary>
+    /// <param name="widths">The width (dashes plus colons) of every delimiter cell.</param>
+    /// <param name="style">How the header and body rows are written.</param>
+    /// <returns>
+    ///     The content of every line (without its prefix), in the order of <see cref="Rows"/>; <see langword="null"/> when the
+    ///     rows cannot be written as authored without changing them (see <see cref="Authored"/>).
+    /// </returns>
+    private ImmutableArray<string>? Layout(ImmutableArray<int> widths, RowStyle style)
+    {
         var lines = ImmutableArray.CreateBuilder<string>(Rows.Length);
         for (var index = 0; index < Rows.Length; index++)
         {
-            lines.Add(index switch
+            var row = Rows[index];
+            var line = index switch
             {
                 1 => Join(Alignments.Select((alignment, column) => Delimiter(alignment, widths[column]))),
-                _ when IsPlainText(index) => Rows[index].Cells[0],
-                _ => Join(Rows[index].Cells.Select((cell, column) => cell + new string(' ', widths[column] - TextWidth.Of(cell))))
-            });
+                _ when IsPlainText(index) => row.Cells[0],
+                _ => style switch
+                {
+                    RowStyle.Aligned => Join(row.Cells.Select((cell, column) => column < widths.Length ? Pad(cell, widths[column]) : cell)),
+                    RowStyle.Authored => Authored(row),
+                    _ => Join(row.Cells)
+                }
+            };
+            if (line is null)
+            {
+                return null;
+            }
+
+            lines.Add(line);
         }
 
         return lines.ToImmutable();
+    }
+
+    /// <summary>
+    ///     Pads the text of a cell with blanks to the width of its delimiter cell.
+    /// </summary>
+    /// <param name="cell">The text of the cell.</param>
+    /// <param name="width">The width of the delimiter cell of its column.</param>
+    /// <returns>The padded text, or the text as it is when it is wider than the delimiter cell (the delimiter is never widened).</returns>
+    private static string Pad(string cell, int width)
+    {
+        var used = TextWidth.Of(cell);
+        return used <= width ? cell + new string(' ', width - used) : cell;
+    }
+
+    /// <summary>
+    ///     Writes a row as it is, with the pipes it lacks at its ends added directly (no blank) and the trailing blanks of a row
+    ///     without a closing pipe kept inside its last cell, so that every raw cell, and
+    ///     so Pandoc's measure, stays the same.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <returns>
+    ///     The line, or <see langword="null"/> when a trailing pipe would be glued to a backslash (it would be escaped) or to
+    ///     a lone leading pipe.
+    /// </returns>
+    private static string? Authored(PipeTableRow row)
+    {
+        var last = row.RawCells[^1];
+        if (!row.HasTrailingPipe && (last.Trim(' ', '\t').Length == 0 || last.EndsWith('\\')))
+        {
+            return null;
+        }
+
+        return "|" + string.Join('|', row.RawCells) + "|";
     }
 
     /// <summary>
@@ -384,21 +642,26 @@ internal sealed class PipeTable
     }
 
     /// <summary>
+    ///     Counts the colons a delimiter cell has for an alignment.
+    /// </summary>
+    /// <param name="alignment">The alignment of the column.</param>
+    /// <returns>0 for none, 1 for left or right, 2 for center.</returns>
+    private static int Colons(TableAlignment alignment) => alignment switch
+    {
+        TableAlignment.Left or TableAlignment.Right => 1,
+        TableAlignment.Center => 2,
+        _ => 0
+    };
+
+    /// <summary>
     ///     Writes one cell of the delimiter row.
     /// </summary>
     /// <param name="alignment">The alignment of the column.</param>
-    /// <param name="width">The width of the column, or 0 for the shortest cell with three dashes.</param>
+    /// <param name="width">The width of the cell: dashes plus colons, at least one more than the colons.</param>
     /// <returns>The cell: dashes, with a colon on the side or sides the alignment asks for.</returns>
     private static string Delimiter(TableAlignment alignment, int width)
     {
-        var colons = alignment switch
-        {
-            TableAlignment.Left or TableAlignment.Right => 1,
-            TableAlignment.Center => 2,
-            _ => 0
-        };
-        var dashes = width == 0 ? MinimumColumnWidth : Math.Max(1, width - colons);
-        var line = new string('-', dashes);
+        var line = new string('-', Math.Max(1, width - Colons(alignment)));
         return alignment switch
         {
             TableAlignment.Left => ":" + line,
@@ -443,20 +706,75 @@ internal sealed class PipeTable
             contentEnd--;
         }
 
-        return Split(text[contentStart..contentEnd]) is { } split
-            ? new PipeTableRow(line, text[lineStart..contentStart], contentStart, contentEnd, lineEnd, split.Cells, split.Leading, split.Trailing)
-            : null;
+        if (Split(text[contentStart..contentEnd]) is not { } split)
+        {
+            return null;
+        }
+
+        // Without a closing pipe the trailing blanks belong to the last cell, as Pandoc reads the row, so they count toward
+        // its measure; the trimmed cells do not change
+        var raw = split.Raw;
+        if (!split.Trailing && contentEnd < lineEnd)
+        {
+            raw = raw.SetItem(raw.Length - 1, raw[^1] + text[contentEnd..lineEnd]);
+        }
+
+        return new PipeTableRow(
+            line,
+            text[lineStart..contentStart],
+            contentStart,
+            contentEnd,
+            lineEnd,
+            text[contentStart..lineEnd],
+            split.Cells,
+            raw,
+            split.Leading,
+            split.Trailing);
     }
 
     /// <summary>
     ///     Splits the content of a line into cells.
     /// </summary>
     /// <param name="content">The content of the line: not empty, no blank at either end.</param>
-    /// <returns>The trimmed cells and whether the content has a leading and a trailing pipe; <see langword="null"/> when the split is uncertain.</returns>
-    private static (ImmutableArray<string> Cells, bool Leading, bool Trailing)? Split(string content)
+    /// <returns>
+    ///     The trimmed cells, the raw cells (blanks kept) and whether the content has a leading and a trailing pipe;
+    ///     <see langword="null"/> when the split is uncertain.
+    /// </returns>
+    private static (ImmutableArray<string> Cells, ImmutableArray<string> Raw, bool Leading, bool Trailing)? Split(string content)
+    {
+        // A pipe inside a code span, math or raw HTML is a cell boundary for GFM but not for Pandoc
+        if (SplitRaw(content) is not { } split || HasPipeInsideInlineSpan(content))
+        {
+            return null;
+        }
+
+        var cells = ImmutableArray.CreateBuilder<string>(split.Segments.Length);
+        foreach (var segment in split.Segments)
+        {
+            var cell = segment.Trim(' ', '\t');
+            if (cell.Contains('\t'))
+            {
+                return null;
+            }
+
+            cells.Add(cell);
+        }
+
+        return (cells.ToImmutable(), split.Segments, split.Leading, split.Trailing);
+    }
+
+    /// <summary>
+    ///     Splits the content of a line at every pipe not escaped by a backslash, keeping the blanks around the cells.
+    /// </summary>
+    /// <param name="content">The content of the line: not empty, no blank at either end.</param>
+    /// <returns>
+    ///     The text between the pipes (the pipes at the ends are not cell boundaries) and whether the content has a leading and
+    ///     a trailing pipe; <see langword="null"/> when a pipe follows two backslashes (the parsers disagree whether it is escaped).
+    /// </returns>
+    private static (ImmutableArray<string> Segments, bool Leading, bool Trailing)? SplitRaw(string content)
     {
         var leading = content[0] == '|';
-        var segments = new List<string>();
+        var segments = ImmutableArray.CreateBuilder<string>();
         var segmentStart = leading ? 1 : 0;
         var lastPipe = leading ? 0 : -1;
         var index = segmentStart;
@@ -494,19 +812,171 @@ internal sealed class PipeTable
             segments.RemoveAt(segments.Count - 1);
         }
 
-        var cells = ImmutableArray.CreateBuilder<string>(segments.Count);
-        foreach (var segment in segments)
+        return (segments.ToImmutable(), leading, trailing);
+    }
+
+    /// <summary>
+    ///     Determines whether an unescaped pipe lies inside a code span, inline math or raw HTML (or an autolink).
+    /// </summary>
+    /// <param name="content">The content of a line.</param>
+    /// <returns><see langword="true"/> when such a pipe exists, which makes the cells of the line uncertain.</returns>
+    /// <remarks>
+    ///     The scan is deliberately conservative: it may see math or HTML where a parser sees none, and then only leaves a
+    ///     table as written. Backslash-escaped openers are skipped. A pipe preceded by a backslash does not count, because GFM
+    ///     and Pandoc both keep it in its cell.
+    /// </remarks>
+    private static bool HasPipeInsideInlineSpan(string content)
+    {
+        var index = 0;
+        while (index < content.Length)
         {
-            var cell = segment.Trim(' ', '\t');
-            if (cell.Contains('\t'))
+            var c = content[index];
+            if (c == '\\')
             {
-                return null;
+                index += 2;
+                continue;
             }
 
-            cells.Add(cell);
+            var end = c switch
+            {
+                '`' => CodeSpanEnd(content, index),
+                '$' => MathEnd(content, index),
+                '<' => HtmlEnd(content, index),
+                _ => -1
+            };
+            if (end < 0)
+            {
+                // An unmatched run of backticks is literal text as a whole
+                index += c == '`' ? BacktickRun(content, index) : 1;
+                continue;
+            }
+
+            for (var position = index + 1; position < end; position++)
+            {
+                if (content[position] == '|' && content[position - 1] != '\\')
+                {
+                    return true;
+                }
+            }
+
+            index = end;
         }
 
-        return (cells.ToImmutable(), leading, trailing);
+        return false;
+    }
+
+    /// <summary>
+    ///     Counts the backticks of the run that starts at a position.
+    /// </summary>
+    /// <param name="content">The text.</param>
+    /// <param name="start">The position of a backtick.</param>
+    /// <returns>The length of the run.</returns>
+    private static int BacktickRun(string content, int start)
+    {
+        var end = start;
+        while (end < content.Length && content[end] == '`')
+        {
+            end++;
+        }
+
+        return end - start;
+    }
+
+    /// <summary>
+    ///     Finds the end of the code span that a run of backticks opens: the next run of exactly as many backticks.
+    /// </summary>
+    /// <param name="content">The text.</param>
+    /// <param name="start">The position of the opening run.</param>
+    /// <returns>The position just after the closing run, or -1 when the run opens no code span.</returns>
+    private static int CodeSpanEnd(string content, int start)
+    {
+        var length = BacktickRun(content, start);
+        var index = start + length;
+        while (index < content.Length)
+        {
+            if (content[index] != '`')
+            {
+                index++;
+                continue;
+            }
+
+            var run = BacktickRun(content, index);
+            if (run == length)
+            {
+                return index + run;
+            }
+
+            index += run;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    ///     Finds the end of the inline math that a dollar sign opens, by Pandoc's rules for <c>$…$</c> and <c>$$…$$</c>.
+    /// </summary>
+    /// <param name="content">The text.</param>
+    /// <param name="start">The position of the dollar sign.</param>
+    /// <returns>The position just after the closing dollar sign or signs, or -1 when the dollar sign opens no math.</returns>
+    /// <remarks>
+    ///     Inline math opens with a dollar sign followed by a character that is not a blank and closes with a dollar sign
+    ///     preceded by a character that is not a blank and not followed by a digit; display math is closed by the next
+    ///     <c>$$</c>. Escaped characters inside are skipped.
+    /// </remarks>
+    private static int MathEnd(string content, int start)
+    {
+        var display = start + 1 < content.Length && content[start + 1] == '$';
+        var index = start + (display ? 2 : 1);
+        if (index >= content.Length || (!display && LineLayout.IsBlankChar(content[index])))
+        {
+            return -1;
+        }
+
+        while (index < content.Length)
+        {
+            var c = content[index];
+            if (c == '\\')
+            {
+                index += 2;
+                continue;
+            }
+
+            if (c == '$')
+            {
+                if (display)
+                {
+                    if (index + 1 < content.Length && content[index + 1] == '$')
+                    {
+                        return index + 2;
+                    }
+                }
+                else if (!LineLayout.IsBlankChar(content[index - 1]) && (index + 1 >= content.Length || !char.IsAsciiDigit(content[index + 1])))
+                {
+                    return index + 1;
+                }
+            }
+
+            index++;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    ///     Finds the end of the raw HTML tag, comment or autolink that a less-than sign opens.
+    /// </summary>
+    /// <param name="content">The text.</param>
+    /// <param name="start">The position of the less-than sign.</param>
+    /// <returns>The position just after the next greater-than sign, or -1 when the sign opens no tag.</returns>
+    private static int HtmlEnd(string content, int start)
+    {
+        if (start + 1 >= content.Length || !(char.IsAsciiLetter(content[start + 1]) || content[start + 1] is '/' or '!' or '?'))
+        {
+            return -1;
+        }
+
+        var close = content.IndexOf('>', start + 1);
+        return close < 0 ? -1 : close + 1;
     }
 
     /// <summary>
@@ -625,7 +1095,13 @@ internal sealed class PipeTable
 /// <param name="ContentStart">The offset where the content of the line starts, just after the prefix.</param>
 /// <param name="ContentEnd">The offset just after the last character of the content that is not a blank.</param>
 /// <param name="LineEnd">The offset where the line ends (its line feed or the end of the text).</param>
+/// <param name="Source">The content of the line as written, from the end of the prefix to the end of the line, trailing blanks kept.</param>
 /// <param name="Cells">The text of every cell, without the blanks around it and without the delimiting pipes.</param>
+/// <param name="RawCells">
+///     The text between the pipes, blanks kept, as many as <see cref="Cells"/>: what Pandoc measures to decide whether the
+///     column widths of the delimiter row apply. For a row without a closing pipe the last raw cell runs to the end of the
+///     line, trailing blanks included, as Pandoc reads it.
+/// </param>
 /// <param name="HasLeadingPipe">Whether the content starts with a pipe.</param>
 /// <param name="HasTrailingPipe">Whether the content ends with a pipe that is not also its leading pipe.</param>
 internal sealed record PipeTableRow(
@@ -634,7 +1110,9 @@ internal sealed record PipeTableRow(
     int ContentStart,
     int ContentEnd,
     int LineEnd,
+    string Source,
     ImmutableArray<string> Cells,
+    ImmutableArray<string> RawCells,
     bool HasLeadingPipe,
     bool HasTrailingPipe)
 {
