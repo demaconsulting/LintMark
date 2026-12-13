@@ -46,6 +46,7 @@ files:
 # Project-specific technical terms and tool names
 words:
   - autolinks
+  - cyclonedx
   - Dema
   - dedented
   - distinguishability
@@ -65,6 +66,8 @@ words:
   - Rebaser
   - Refactorer
   - sarif
+  - sbommark
+  - sboms
   - Sensmetry
   - Setext
   - shopt

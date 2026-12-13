@@ -24,7 +24,7 @@ OTS items:
 - **Runtime OTS** shipped with the tool: Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig, TestResults, and
   HelpCards.
 - **OTS tools** that never ship: BuildMark, CanvasNet, FileAssert, Pandoc, ReqStream, ReviewMark, SarifMark,
-  SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, WeasyPrint, xUnit, and YamlLint.
+  SbomMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, WeasyPrint, xUnit, and YamlLint.
 
 For OTS items only the integration and usage design is documented; the internal design of an OTS item is out of scope.
 
