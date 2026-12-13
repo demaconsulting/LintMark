@@ -97,6 +97,21 @@ sections:
           - LintMark-OTS-ReqStream
           - LintMark-OTS-FileAssert
 
+      - id: Quality-SupplyChainTransparency
+        title: >-
+          The tool packages shall embed accurate, verifiable CycloneDX and SPDX SBOMs that meet the NTIA minimum
+          elements.
+        tags: [quality]
+        justification: |
+          Consumers of the tool package depend on its software bill of materials to inventory the
+          components it ships and to match them against vulnerability data. CI verifies that the SBOMs
+          describe every file of the package and checks them against the NTIA minimum elements. This
+          grouping requirement links the supporting OTS requirement to the quality root so it
+          participates in orphan detection without being falsely reported as disconnected from tool
+          functionality.
+        children:
+          - LintMark-OTS-SbomMark
+
       - id: Quality-SoftwareStructureModeling
         title: The repository shall rely on SysML2Tools to lint and render software-structure models.
         tags: [quality]

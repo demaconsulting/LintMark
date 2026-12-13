@@ -12,8 +12,8 @@ uses each item is documented. The OTS items fall into two groups:
   TestResults, and HelpCards. They are modeled in `docs/sysml2/model/ots.sysml` as parts of the LintMark system and
   are referenced by the local software items that use them. Their pages are in `docs/design/ots/`.
 - **OTS tools** used to build, test, lint, and document the tool: BuildMark, CanvasNet, FileAssert, Pandoc,
-  ReqStream, ReviewMark, SarifMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, WeasyPrint, xUnit,
-  and YamlLint. They never ship; they are modeled in `docs/sysml2/model/tools.sysml` as parts of the `Toolchain`
+  ReqStream, ReviewMark, SarifMark, SbomMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, WeasyPrint,
+  xUnit, and YamlLint. They never ship; they are modeled in `docs/sysml2/model/tools.sysml` as parts of the `Toolchain`
   (rendered as `ToolchainView`), and their pages are in `docs/design/ots/tools/`.
 
 ![OTS Tools](ToolchainView.svg)
@@ -43,6 +43,7 @@ OTS tools:
 - ReqStream - requirements traceability tool
 - ReviewMark - file review enforcement tool
 - SarifMark - SARIF report conversion tool
+- SbomMark - package SBOM generation and checking tool
 - SonarMark - SonarCloud quality report tool
 - SonarScanner - SonarCloud analysis submission tool
 - SysML2Tools - architecture model validation and diagram rendering tool
