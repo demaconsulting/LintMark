@@ -27,7 +27,11 @@ no SBOM identity or supplier properties: the identity of the SBOM comes from the
 and its supplier defaults to the package authors. The project sets `SbomMarkConformance` to `ntia-2021`, so
 that `dotnet pack` evaluates the same conformance profile as the CI gate, and lists the reviewed license
 conclusions (`SbomMarkConclude`) of the third-party packages it ships, so that each of them carries a concluded
-license in the SBOM. The tool is multi-targeted,
+license in the SBOM. A stale review (a version outside the reviewed range, or a changed declared license) gives a
+non-failing warning, `SBM3046` or `SBM3049`, which the project lists in `WarningsNotAsErrors`. The concluded license
+of Markdig is a compound `AND` expression that differs from its declared license; CycloneDX records the declared
+license and the concluded licenses as separate license objects (marked `declared` and `concluded`). The tool is
+multi-targeted,
 so the package ships one runtime folder per target framework, and every shipped binary is recorded
 under the component that brought it. The project references no sibling projects, so it needs neither
 bundled assets nor a list of published projects.
