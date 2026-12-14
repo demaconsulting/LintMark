@@ -45,6 +45,11 @@
          Pack evaluates the NTIA 2021 profile, the same gate that CI applies with 'sbommark check'; CI reports the
          BSI TR-03183-2 status separately, for information only. -->
     <SbomMarkConformance>ntia-2021</SbomMarkConformance>
+
+    <!-- A stale license review (SBM3046, SBM3049) is a visible warning, not a failed build or dependency bump.
+         SBM2003 reports the declared license that CycloneDX cannot carry beside a concluded one that differs
+         (Markdig: declared BSD-2-Clause, concluded BSD-2-Clause AND BSD-3-Clause); the SBOM keeps the concluded one. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);SBM2003;SBM3046;SBM3049</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!-- Runtime Dependencies -->
@@ -59,9 +64,36 @@
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.0-beta.2" PrivateAssets="all" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.0-beta.4" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
     <PackageReference Include="Polyfill" Version="11.4.5" PrivateAssets="All" />
+  </ItemGroup>
+
+  <!-- Reviewed license conclusions: each item names the major range (0.x: minor range) that was reviewed and the
+       license that the package declared at review; SbomMark applies it only while the declaration is unchanged. -->
+  <ItemGroup Label="Reviewed license conclusions (license register 2026-12-13)">
+    <SbomMarkConclude Include="DemaConsulting.HelpCards" Version="[0.1.0, 0.2.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="DemaConsulting.TestResults" Version="[1.0.0, 2.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="editorconfig" Version="[0.18.0, 0.19.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and in-package LICENSE/LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="Markdig" Version="[1.0.0, 2.0.0)" Declared="BSD-2-Clause"
+                      License="BSD-2-Clause AND BSD-3-Clause" Reason="BSD-2-Clause per nuspec; EntityHelper.cs carries CommonMark.NET BSD-3-Clause; reviewed 2026-12-13" />
+    <SbomMarkConclude Include="Microsoft.Extensions.FileSystemGlobbing" Version="[11.0.0, 12.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression; upstream LICENSE.TXT (MIT); notices are repo-wide, N/A reviewed 2026-12-13" />
+    <SbomMarkConclude Include="Polyfill" Version="[11.0.0, 12.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression; upstream license.txt at 11.4.5 (MIT text); source-only reviewed 2026-12-13" />
+    <SbomMarkConclude Include="System.IO.Abstractions" Version="[22.0.0, 23.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="TestableIO.System.IO.Abstractions" Version="[22.0.0, 23.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="TestableIO.System.IO.Abstractions.Wrappers" Version="[22.0.0, 23.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="Testably.Abstractions.FileSystem.Interface" Version="[10.0.0, 11.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
+    <SbomMarkConclude Include="YamlDotNet" Version="[18.0.0, 19.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression; upstream LICENSE.txt and LICENSE-libyaml both MIT reviewed 2026-12-13" />
   </ItemGroup>
 
   <!-- Code Analysis Dependencies -->
