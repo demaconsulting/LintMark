@@ -47,9 +47,9 @@
     <SbomMarkConformance>ntia-2021</SbomMarkConformance>
 
     <!-- A stale license review (SBM3046, SBM3049) is a visible warning, not a failed build or dependency bump.
-         SBM2003 reports the declared license that CycloneDX cannot carry beside a concluded one that differs
-         (Markdig: declared BSD-2-Clause, concluded BSD-2-Clause AND BSD-3-Clause); the SBOM keeps the concluded one. -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);SBM2003;SBM3046;SBM3049</WarningsNotAsErrors>
+         A compound concluded license (Markdig: declared BSD-2-Clause, concluded BSD-2-Clause AND BSD-3-Clause) needs
+         no exception: CycloneDX keeps the declared license and the concluded licenses as separate license objects. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);SBM3046;SBM3049</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!-- Runtime Dependencies -->
@@ -64,7 +64,7 @@
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.0-beta.4" PrivateAssets="all" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.0-beta.5" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
     <PackageReference Include="Polyfill" Version="11.4.5" PrivateAssets="All" />
   </ItemGroup>
