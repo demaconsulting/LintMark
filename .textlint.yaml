@@ -46,6 +46,7 @@ files:
 # Project-specific technical terms and tool names
 words:
   - autolinks
+  - Cropp
   - cyclonedx
   - Dema
   - dedented
@@ -63,6 +64,7 @@ words:
   - nestings
   - netstandard
   - newpage
+  - nullglob
   - Rebaser
   - Refactorer
   - sarif
