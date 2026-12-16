@@ -56,8 +56,8 @@
 
   <!-- Runtime Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.HelpCards" Version="0.1.0" />
-    <PackageReference Include="DemaConsulting.TestResults" Version="1.10.0" />
+    <PackageReference Include="DemaConsulting.HelpCards" Version="0.1.1" />
+    <PackageReference Include="DemaConsulting.TestResults" Version="1.11.1" />
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="11.0.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
