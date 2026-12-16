@@ -47,3 +47,7 @@ The build job also runs
 `dotnet fileassert --results artifacts/fileassert-sbommark-{os}.trx sbommark`, which asserts that the
 package contains both SBOMs and stores the results as OTS evidence. Each invocation is a single
 process call with no persistent state.
+
+The tool project sets `SbomMarkDecorationFile` to `sbom-decoration.yaml`, which credits Simon Cropp as the
+supplier and manufacturer of the source-only Polyfill package, whose nuspec names only the package as its author,
+and records the upstream source repository and a description of the package.
