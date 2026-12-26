@@ -9,7 +9,7 @@ package OtsTools {
         part buildMark : BuildMark;
         part canvasNet : CanvasNet;
         part fileAssert : FileAssert;
-        part pandoc : Pandoc;
+        part printMark : PrintMark;
         part reqStream : ReqStream;
         part reviewMark : ReviewMark;
         part sarifMark : SarifMark;
@@ -19,7 +19,6 @@ package OtsTools {
         part sysml2Tools : SysML2Tools;
         part textLint : TextLint;
         part versionMark : VersionMark;
-        part weasyPrint : WeasyPrint;
         part xunit : XUnit;
         part yamlLint : YamlLint;
     }
@@ -44,13 +43,13 @@ package OtsTools {
         }
     }
 
-    part def Pandoc {
-        doc /* Pandoc document converter (OTS): converts the Markdown documents to HTML. */
+    part def PrintMark {
+        doc /* PrintMark document compiler (OTS): compiles the Markdown documents to PDF. */
 
         metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/tools/pandoc.md");
-            verificationFiles = ("docs/verification/ots/tools/pandoc.md");
-            requirementFiles = ("docs/reqstream/ots/tools/pandoc.yaml");
+            designFiles = ("docs/design/ots/tools/printmark.md");
+            verificationFiles = ("docs/verification/ots/tools/printmark.md");
+            requirementFiles = ("docs/reqstream/ots/tools/printmark.yaml");
         }
     }
 
@@ -85,7 +84,7 @@ package OtsTools {
     }
 
     part def SbomMark {
-        doc /* SbomMark package SBOM tool (OTS): embeds CycloneDX and SPDX SBOMs in the tool package and verifies and checks them. */
+        doc /* SbomMark package SBOM tool (OTS): embeds CycloneDX and SPDX SBOMs in the tool package, verifies, checks, and extracts them, and reports their dependencies. */
 
         metadata info : SoftwareInfo {
             designFiles = ("docs/design/ots/tools/sbommark.md");
@@ -124,16 +123,6 @@ package OtsTools {
         }
     }
 
-    part def WeasyPrint {
-        doc /* WeasyPrint HTML-to-PDF converter (OTS): produces the PDF documents from the generated HTML. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/tools/weasyprint.md");
-            verificationFiles = ("docs/verification/ots/tools/weasyprint.md");
-            requirementFiles = ("docs/reqstream/ots/tools/weasyprint.yaml");
-        }
-    }
-
     part def XUnit {
         doc /* xUnit unit-testing framework (OTS): discovers and runs the automated tests and reports their results. */
 
@@ -145,7 +134,7 @@ package OtsTools {
     }
 
     part def CanvasNet {
-        doc /* CanvasNet diagram and image tool (OTS): renders the diagram blocks of the documents through its Pandoc filter and draws the README hero image. */
+        doc /* CanvasNet image tool (OTS): draws the README hero image and checks that the committed image is current. */
 
         metadata info : SoftwareInfo {
             designFiles = ("docs/design/ots/tools/canvasnet.md");

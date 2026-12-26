@@ -11,8 +11,8 @@ uses each item is documented. The OTS items fall into two groups:
 - **Runtime OTS** libraries that are part of the shipped tool: Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig,
   TestResults, and HelpCards. They are modeled in `docs/sysml2/model/ots.sysml` as parts of the LintMark system and
   are referenced by the local software items that use them. Their pages are in `docs/design/ots/`.
-- **OTS tools** used to build, test, lint, and document the tool: BuildMark, CanvasNet, FileAssert, Pandoc,
-  ReqStream, ReviewMark, SarifMark, SbomMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, WeasyPrint,
+- **OTS tools** used to build, test, lint, and document the tool: BuildMark, CanvasNet, FileAssert, PrintMark,
+  ReqStream, ReviewMark, SarifMark, SbomMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark,
   xUnit, and YamlLint. They never ship; they are modeled in `docs/sysml2/model/tools.sysml` as parts of the `Toolchain`
   (rendered as `ToolchainView`), and their pages are in `docs/design/ots/tools/`.
 
@@ -37,9 +37,9 @@ Runtime OTS:
 OTS tools:
 
 - BuildMark - build-notes documentation tool
-- CanvasNet - diagram rendering Pandoc filter and image tool
+- CanvasNet - README hero image rendering and comparison tool
 - FileAssert - document assertion tool
-- Pandoc - Markdown-to-HTML conversion tool
+- PrintMark - Markdown-to-PDF document compilation tool
 - ReqStream - requirements traceability tool
 - ReviewMark - file review enforcement tool
 - SarifMark - SARIF report conversion tool
@@ -49,7 +49,6 @@ OTS tools:
 - SysML2Tools - architecture model validation and diagram rendering tool
 - TextLint - spell-checking tool
 - VersionMark - tool-version documentation tool
-- WeasyPrint - HTML-to-PDF conversion tool
 - xUnit - unit-testing framework
 - YamlLint - YAML lint and auto-fix tool
 
