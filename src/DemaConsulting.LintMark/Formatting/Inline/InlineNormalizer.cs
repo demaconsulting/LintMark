@@ -410,7 +410,7 @@ internal static class InlineCandidates
         {
             1 => (emphasis, RuleCatalog.EmphasisRuleId),
             2 => (strong, RuleCatalog.StrongRuleId),
-            _ => ((EmphasisMarker?)null, string.Empty)
+            _ => (null, string.Empty)
         };
         if (target is not { } marker || node.DelimiterChar == CharOf(marker) || HasEmphasis(node))
         {

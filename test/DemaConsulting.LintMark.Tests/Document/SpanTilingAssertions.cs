@@ -193,7 +193,7 @@ internal static class SpanTilingAssertions
         }
 
         // Siblings (blocks with the same parent) must be disjoint
-        foreach (var group in valid.GroupBy(b => b.Parent, ReferenceEqualityComparer.Instance as IEqualityComparer<Block?>))
+        foreach (var group in valid.GroupBy<BlockInfo, Block?>(b => b.Parent, ReferenceEqualityComparer.Instance))
         {
             BlockInfo? previous = null;
             foreach (var kid in group.OrderBy(b => b.Start).ThenBy(b => b.Depth))
@@ -358,7 +358,7 @@ internal static class SpanTilingAssertions
     private static void CheckSiblingsAndGaps(SourceDocument source, List<BlockInfo> blocks, Dictionary<Block, BlockInfo> byNode, Action<int, string> fail)
     {
         var text = source.Text;
-        foreach (var group in blocks.GroupBy(b => b.Parent, ReferenceEqualityComparer.Instance as IEqualityComparer<Block?>))
+        foreach (var group in blocks.GroupBy<BlockInfo, Block?>(b => b.Parent, ReferenceEqualityComparer.Instance))
         {
             var isRoot = group.Key == null;
             var parent = isRoot ? null : byNode.GetValueOrDefault(group.Key!);
