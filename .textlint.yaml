@@ -53,6 +53,7 @@ words:
   - distinguishability
   - demaconsulting
   - filesystemglobbing
+  - fileshare
   - fixpoint
   - Inlines
   - intraword
@@ -65,6 +66,8 @@ words:
   - netstandard
   - newpage
   - nullglob
+  - pdfa
+  - printmark
   - Rebaser
   - Refactorer
   - sarif
@@ -84,6 +87,7 @@ words:
   - Titlecase
   - unidirectionality
   - venv
+  - Visio
   - yamldotnet
   - yamlfix
 
