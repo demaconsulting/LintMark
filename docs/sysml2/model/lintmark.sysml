@@ -50,7 +50,7 @@ package LintMark {
         part formatting : FormattingSubsystem;
         part markdig : Markdig;
         part fileSystemGlobbing : FileSystemGlobbing;
-        part yamlDotNet : YamlDotNet;
+        part sharpYaml : SharpYaml;
         part editorConfig : EditorConfig;
         part testResults : TestResults;
         part helpCards : HelpCards;

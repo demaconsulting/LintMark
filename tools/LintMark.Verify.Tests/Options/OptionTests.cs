@@ -185,6 +185,48 @@ public class OptionTests
     }
 
     /// <summary>
+    ///     Test that a base file that repeats a key, in the top-level mapping, in a nested one, or through an alias, is rejected at
+    ///     the position of the second occurrence.
+    /// </summary>
+    [Theory]
+    [InlineData("line-length: 80\nwrap: fill\nline-length: 90\n", "line 3, column 1")]
+    [InlineData("link-refactor:\n  threshold: 50\n  threshold: 60\n", "line 3, column 3")]
+    [InlineData("line-length: 80\n'line-length': 90\n", "line 2, column 1")]
+    [InlineData("a: &k wrap\n*k : fill\nwrap: fill\n", "line 3, column 1")]
+    [InlineData("a: &k wrap\nwrap: fill\n*k : fill\n", "line 3, column 1")]
+    public void OptionSet_CreateLoader_BaseConfigRepeatsKey_RejectedAtSecondOccurrence(string yaml, string position)
+    {
+        // Arrange: a base file with a repeated key
+        using var directory = new TemporaryDirectory();
+        var baseFile = directory.WriteFile("base.yaml", yaml);
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(() => new OptionSet("dup", [], baseFile).CreateLoader());
+
+        // Assert: the message names the repeated key and where its second occurrence is
+        Assert.Contains("Duplicate key", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(position, exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Test that a base file with an alias of an unknown anchor is rejected at the alias.
+    /// </summary>
+    [Fact]
+    public void OptionSet_CreateLoader_BaseConfigAliasOfUnknownAnchor_RejectedAtTheAlias()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var baseFile = directory.WriteFile("base.yaml", "wrap: fill\nline-length: *missing\n");
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(() => new OptionSet("alias", [], baseFile).CreateLoader());
+
+        // Assert
+        Assert.Contains("unknown anchor", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("line 2, column 14", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     ///     Test that creating a loader leaves no temporary files behind. The classes that create loaders share a collection, so
     ///     that no other test creates a directory while this one looks.
     /// </summary>

@@ -56,7 +56,7 @@ This document covers the verification design for the following software items.
 
 **OTS items:**
 
-- **Runtime OTS**: EditorConfig, FileSystemGlobbing, HelpCards, Markdig, TestResults, and YamlDotNet
+- **Runtime OTS**: EditorConfig, FileSystemGlobbing, HelpCards, Markdig, TestResults, and SharpYaml
 - **OTS tools**: BuildMark, CanvasNet, FileAssert, PrintMark, ReqStream, ReviewMark, SarifMark, SbomMark, SonarMark,
   SonarScanner, SysML2Tools, TextLint, VersionMark, xUnit, and YamlLint
 

@@ -825,13 +825,13 @@ reviews:
       - "docs/design/ots/tools/xunit.md"
       - "docs/verification/ots/tools/xunit.md"
 
-  - id: OTS-YamlDotNet
-    title: Review that YamlDotNet Provides Required Functionality
+  - id: OTS-SharpYaml
+    title: Review that SharpYaml Provides Required Functionality
     paths:
-      - "docs/reqstream/ots/yamldotnet.yaml"
-      - "docs/design/ots/yamldotnet.md"
-      - "docs/verification/ots/yamldotnet.md"
-      - "test/OtsSoftwareTests/YamlDotNetTests.cs"
+      - "docs/reqstream/ots/sharpyaml.yaml"
+      - "docs/design/ots/sharpyaml.md"
+      - "docs/verification/ots/sharpyaml.md"
+      - "test/OtsSoftwareTests/SharpYamlTests.cs"
 
   - id: OTS-CanvasNet
     title: Review that CanvasNet Provides Required Functionality

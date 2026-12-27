@@ -86,7 +86,7 @@
     <!-- OTS chips -->
     <line x1="300" y1="428" x2="300" y2="440" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
     <rect x="260" y="440" width="80" height="26" rx="13" fill="#f1f5f9" stroke="#64748b"/>
-    <text x="300" y="458" font-size="12" fill="#334155" text-anchor="middle">YamlDotNet</text>
+    <text x="300" y="458" font-size="12" fill="#334155" text-anchor="middle">SharpYaml</text>
     <line x1="384" y1="428" x2="384" y2="440" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
     <rect x="344" y="440" width="80" height="26" rx="13" fill="#f1f5f9" stroke="#64748b"/>
     <text x="384" y="458" font-size="12" fill="#334155" text-anchor="middle">EditorConfig</text>

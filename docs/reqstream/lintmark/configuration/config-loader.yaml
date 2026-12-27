@@ -49,9 +49,9 @@ sections:
                   A configuration that is partly wrong must never be applied silently, and users want to fix all
                   of its problems in one pass.
                 children:
-                  - LintMark-OTS-YamlDotNet-Positions
-                  - LintMark-OTS-YamlDotNet-Errors
-                  - LintMark-OTS-YamlDotNet-Documents
+                  - LintMark-OTS-SharpYaml-Positions
+                  - LintMark-OTS-SharpYaml-Errors
+                  - LintMark-OTS-SharpYaml-Documents
                 tests:
                   - ConfigLoader_Parse_InvalidEnumValue_ListsAllowedValues
                   - ConfigLoader_Parse_SeveralUnknownKeys_AllReportedInPositionOrder

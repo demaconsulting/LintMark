@@ -16,7 +16,7 @@ sections:
               DemaConsulting.SbomMark.MSBuild runs during 'dotnet pack' and embeds a CycloneDX 1.6 and
               an SPDX 2.3 SBOM in the NuGet tool package, naming every shipped binary under the
               component that brought it and listing the packages that the tool ships (Markdig,
-              YamlDotNet, and the others), not only its direct references. The
+              SharpYaml, and the others), not only its direct references. The
               DemaConsulting.SbomMark.Tool command 'sbommark' then verifies that the SBOMs still
               describe the files of the package and checks them against a conformance profile. It
               extracts the SBOMs as standalone files that the release attaches as assets, and writes

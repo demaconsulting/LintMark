@@ -21,7 +21,7 @@ Local items:
 
 OTS items:
 
-- **Runtime OTS** shipped with the tool: Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig, TestResults, and
+- **Runtime OTS** shipped with the tool: Markdig, FileSystemGlobbing, SharpYaml, EditorConfig, TestResults, and
   HelpCards.
 - **OTS tools** that never ship: BuildMark, CanvasNet, FileAssert, PrintMark, ReqStream, ReviewMark, SarifMark,
   SbomMark, SonarMark, SonarScanner, SysML2Tools, TextLint, VersionMark, xUnit, and YamlLint.
@@ -47,7 +47,7 @@ The software structure is modeled in SysML2 under `docs/sysml2/` and rendered to
 part of the build pipeline. AI agents should query the SysML2 model directly (see the `sysml2tools-query` skill) rather
 than parsing this diagram or the prose elsewhere in this document. The model captures the shipped system's runtime
 composition: the local software items and the OTS libraries the shipped tool consumes (Markdig, FileSystemGlobbing,
-YamlDotNet, EditorConfig, TestResults, and HelpCards, modeled in `docs/sysml2/model/ots.sysml`). The other OTS items
+SharpYaml, EditorConfig, TestResults, and HelpCards, modeled in `docs/sysml2/model/ots.sysml`). The other OTS items
 listed in Scope are OTS tools that never ship; they are parts of the `Toolchain` in `docs/sysml2/model/tools.sysml`,
 drawn in *OTS Software Integration Design*.
 
@@ -79,7 +79,7 @@ data flow.
 Program, Context, and the Engine. FileDiscovery expands the paths, then each file passes through Configuration and
 Document, and Formatting and Linting both read the parsed document. The Reporters write findings to stderr and a unified
 diff to stdout,
-AtomicFileWriter rewrites files for --fix, and Context sets the exit code. Markdig, YamlDotNet, EditorConfig, and
+AtomicFileWriter rewrites files for --fix, and Context sets the exit code. Markdig, SharpYaml, EditorConfig, and
 FileSystemGlobbing are the OTS libraries used.](architecture.svg)
 
 ## Folder Layout

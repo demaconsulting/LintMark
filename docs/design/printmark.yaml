@@ -60,7 +60,7 @@ parts:
       - ots/help-cards.md
       - ots/markdig.md
       - ots/testresults.md
-      - ots/yamldotnet.md
+      - ots/sharpyaml.md
       - ots/tools/buildmark.md
       - ots/tools/canvasnet.md
       - ots/tools/fileassert.md

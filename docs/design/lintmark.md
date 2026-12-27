@@ -106,7 +106,7 @@ Runtime OTS items consumed by the shipped tool:
 
 - Markdig: Markdown parsing (see the *Markdig* OTS design).
 - FileSystemGlobbing: glob matching for path arguments and `ignore` (see *FileSystemGlobbing*).
-- YamlDotNet: event-level reading of `.lintmark.yaml` (see *YamlDotNet*).
+- SharpYaml: event-level reading of `.lintmark.yaml` (see *SharpYaml*).
 - EditorConfig: `.editorconfig` resolution (see *EditorConfig*).
 - TestResults: TRX and JUnit writing for self-validation (see *TestResults*).
 - HelpCards: the built-in `help` command and its help cards (see *HelpCards*).

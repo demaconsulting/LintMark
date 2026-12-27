@@ -8,7 +8,7 @@ OTS items are third-party tools and libraries consumed by the project. This docu
 usage design for each item. The internal design of OTS items is out of scope; only how this project integrates and
 uses each item is documented. The OTS items fall into two groups:
 
-- **Runtime OTS** libraries that are part of the shipped tool: Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig,
+- **Runtime OTS** libraries that are part of the shipped tool: Markdig, FileSystemGlobbing, SharpYaml, EditorConfig,
   TestResults, and HelpCards. They are modeled in `docs/sysml2/model/ots.sysml` as parts of the LintMark system and
   are referenced by the local software items that use them. Their pages are in `docs/design/ots/`.
 - **OTS tools** used to build, test, lint, and document the tool: BuildMark, CanvasNet, FileAssert, PrintMark,
@@ -32,7 +32,7 @@ Runtime OTS:
 - HelpCards - built-in help library
 - Markdig - Markdown parsing library
 - TestResults - TRX and JUnit result file library
-- YamlDotNet - YAML parsing library
+- SharpYaml - YAML parsing library
 
 OTS tools:
 
