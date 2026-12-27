@@ -153,7 +153,9 @@ internal sealed class OptionSet
         {
             try
             {
-                var parsed = YamlSerializer.Deserialize<YamlElement>(File.ReadAllText(BaseConfigFile), ReadOptions);
+                var text = File.ReadAllText(BaseConfigFile);
+                BaseFileKeyCheck.Check(text);
+                var parsed = YamlSerializer.Deserialize<YamlElement>(text, ReadOptions);
                 if (parsed is YamlMapping mapping)
                 {
                     root = mapping;
@@ -165,7 +167,7 @@ internal sealed class OptionSet
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or YamlException)
             {
-                throw new InvalidOperationException($"Cannot use the configuration file '{BaseConfigFile}': {ex.Message}", ex);
+                throw new InvalidOperationException($"Cannot use the configuration file '{BaseConfigFile}': {Describe(ex)}", ex);
             }
         }
 
@@ -177,6 +179,16 @@ internal sealed class OptionSet
 
         return root.ToString();
     }
+
+    /// <summary>
+    ///     Describes a failure to read the base file; a YAML failure names its reason and its one-based position.
+    /// </summary>
+    /// <param name="exception">The failure.</param>
+    /// <returns>The text for the message.</returns>
+    private static string Describe(Exception exception) =>
+        exception is YamlException { Reason.Length: > 0 } yaml
+            ? $"{yaml.Reason} (line {yaml.Start.Line + 1}, column {yaml.Start.Column + 1})"
+            : exception.Message;
 
     /// <summary>
     ///     Determines whether a document holds no settings: an empty document or a plain null.
