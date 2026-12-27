@@ -32,9 +32,9 @@ Runtime OTS (shipped with the tool; pages in `docs/verification/ots/`):
 OTS tools (not shipped; pages in `docs/verification/ots/tools/`):
 
 - BuildMark (*buildmark.md*) — build-notes documentation tool
-- CanvasNet (*canvasnet.md*) — diagram rendering Pandoc filter and image tool
+- CanvasNet (*canvasnet.md*) — README hero image rendering and comparison tool
 - FileAssert (*fileassert.md*) — document assertion tool
-- Pandoc (*pandoc.md*) — Markdown-to-HTML conversion tool
+- PrintMark (*printmark.md*) — Markdown-to-PDF document compilation tool
 - ReqStream (*reqstream.md*) — requirements traceability tool
 - ReviewMark (*reviewmark.md*) — file review enforcement tool
 - SarifMark (*sarifmark.md*) — SARIF report conversion tool
@@ -44,7 +44,6 @@ OTS tools (not shipped; pages in `docs/verification/ots/tools/`):
 - SysML2Tools (*sysml2tools.md*) — architecture model validation and diagram rendering tool
 - TextLint (*textlint.md*) — spell-checking tool
 - VersionMark (*versionmark.md*) — tool-version documentation tool
-- WeasyPrint (*weasyprint.md*) — HTML-to-PDF conversion tool
 - xUnit (*xunit.md*) — unit-testing framework
 - YamlLint (*yamllint.md*) — YAML lint and auto-fix tool
 

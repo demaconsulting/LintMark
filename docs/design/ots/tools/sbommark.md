@@ -17,24 +17,31 @@ can use them to inventory its dependencies and match them against vulnerability 
   that the SBOM lists
 - Conformance checking (`sbommark check --profile ntia-2021`), which evaluates the SBOM against the
   NTIA 2021 minimum elements
+- Extraction (`sbommark extract`), which writes the embedded SBOMs as standalone files that carry the
+  SHA-512 of the package, for the release assets
+- The dependency report (`sbommark report`), which lists the shipped and the build-time components for
+  the Build Notes
 - Built-in self-validation suite (`--validate`)
 
 ### Integration Pattern
 
 The MSBuild extension is a build-time package reference of the tool project
-(`PrivateAssets="all"`), so it never becomes a dependency of the tool package. The tool project sets
-no SBOM identity or supplier properties: the identity of the SBOM comes from the nuspec of the package,
-and its supplier defaults to the package authors. The project sets `SbomMarkConformance` to `ntia-2021`, so
-that `dotnet pack` evaluates the same conformance profile as the CI gate, and lists the reviewed license
+(`PrivateAssets="all"`), so it never becomes a dependency of the tool package. The identity of the
+package in the SBOM comes from the properties of the tool project, and its supplier defaults to the package
+authors. The tool project sets `SbomMarkConformance` to `ntia-2021`, so that `dotnet pack` evaluates
+the same conformance profile as the CI gate. It also sets `SbomMarkRandomIdentity` to `true` and
+`SbomMarkNamespaceBaseUri` to `https://github.com/demaconsulting/LintMark/sbom`, so that every pack
+gives its SBOMs a random SPDX document namespace and CycloneDX serial number under a namespace base
+that the project owns: the default identity, derived from the package name and version, would be
+shared by the different packages of the three CI operating systems and by every rebuild of a version.
+The project lists `SBM3046` and `SBM3049` in `WarningsNotAsErrors`, so that a stale license review stays
+a visible warning and does not fail a dependency bump. The project lists the reviewed license
 conclusions (`SbomMarkConclude`) of the third-party packages it ships, so that each of them carries a concluded
-license in the SBOM. A stale review (a version outside the reviewed range, or a changed declared license) gives a
-non-failing warning, `SBM3046` or `SBM3049`, which the project lists in `WarningsNotAsErrors`. The concluded license
-of Markdig is a compound `AND` expression that differs from its declared license; CycloneDX records the declared
-license and the concluded licenses as separate license objects (marked `declared` and `concluded`). The tool is
-multi-targeted,
-so the package ships one runtime folder per target framework, and every shipped binary is recorded
-under the component that brought it. The project references no sibling projects, so it needs neither
-bundled assets nor a list of published projects.
+license in the SBOM. The concluded license of Markdig is a compound `AND` expression that differs from its
+declared license; CycloneDX records the declared license and the concluded licenses as separate license objects
+(marked `declared` and `concluded`). The tool is multi-targeted, so the package ships one runtime folder per target
+framework, and every shipped binary is recorded under the component that brought it. The project references no
+sibling projects, so it needs neither bundled assets nor a list of published projects.
 
 The `sbommark` command is also consumed as a dotnet tool restored from the tool manifest. The CI
 build job runs `dotnet sbommark --validate --results artifacts/sbommark-self-validation-{os}.trx`
@@ -43,10 +50,16 @@ before the build. After `dotnet pack` it loops over the packages in
 `dotnet sbommark verify <package>` and `dotnet sbommark check <package> --profile ntia-2021`, which fail
 the build on any finding. A further informational step runs
 `dotnet sbommark check <package> --profile bsi-tr-03183-2` for each package and never fails the job.
-The build job also runs
-`dotnet fileassert --results artifacts/fileassert-sbommark-{os}.trx sbommark`, which asserts that the
-package contains both SBOMs and stores the results as OTS evidence. Each invocation is a single
-process call with no persistent state.
+The build job then runs
+`dotnet sbommark extract <package> --output src/DemaConsulting.LintMark/bin/Release` for each package,
+and `dotnet fileassert --results artifacts/fileassert-sbommark-{os}.trx sbommark`, which asserts that the
+package contains both SBOMs and that the extraction wrote one `DemaConsulting.LintMark.<version>.cdx.json`
+and one `.spdx.json`, and stores the results as OTS evidence. The job uploads the two files with the
+package, so that the release attaches them as assets. The documentation job runs
+`dotnet sbommark report <package> --depth 1 --dependencies all --group license --build-dependencies` on
+the package of the Linux build, which is the package that the release publishes, and includes the result
+in the Build Notes; its FileAssert `build-notes` assertions check that the report lists the build-time
+components. Each invocation is a single process call with no persistent state.
 
 The tool project sets `SbomMarkDecorationFile` to `sbom-decoration.yaml`, which credits Simon Cropp as the
 supplier and manufacturer of the source-only Polyfill package, whose nuspec names only the package as its author,
