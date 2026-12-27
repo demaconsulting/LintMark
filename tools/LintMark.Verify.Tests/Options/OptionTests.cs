@@ -181,6 +181,7 @@ public class OptionTests
     {
         // Arrange / Act / Assert: an unknown key and a missing base file
         Assert.Throws<InvalidOperationException>(() => new OptionSet("bad", [new("bogus-setting", "1")]).CreateLoader());
+        Assert.Throws<InvalidOperationException>(() => new OptionSet("missing", [], "does-not-exist.yaml").CreateLoader());
     }
 
     /// <summary>
