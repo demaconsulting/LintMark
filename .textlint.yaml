@@ -75,6 +75,7 @@ words:
   - sboms
   - Sensmetry
   - Setext
+  - sharpyaml
   - shopt
   - slnx
   - slugified
@@ -88,7 +89,6 @@ words:
   - unidirectionality
   - venv
   - Visio
-  - yamldotnet
   - yamlfix
 
 # Exclude common build artifacts, dependencies, and vendored third-party code

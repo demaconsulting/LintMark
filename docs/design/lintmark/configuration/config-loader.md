@@ -49,12 +49,13 @@ duplicate keys, scalar styles, and nulls stay visible:
 
 1. Nesting guard: count every `[`, `{` as an opener and `]`, `}` as a closer (ignoring quoting and comments); more than
    64 open levels is an error at that bracket and ends the parse, because the parser's time grows quadratically.
-2. `ReadTree`: feed the YamlDotNet parser events to a `TreeBuilder` that uses an explicit stack (input nesting cannot
-   exhaust the call stack) and builds scalar, mapping, and sequence nodes carrying line, column, and scalar style. A
-   second document ends the parse ("Only one YAML document is allowed"). Any parser exception ends the parse with
-   `Invalid YAML: ...`; the position is the parser's, or the end of the last event read for non-YAML exception types.
-   An anchor, alias, or tag is reported ("Anchors, aliases and tags are not supported") and the node is marked
-   reported, so later checks do not repeat it.
+2. `ReadTree`: feed the SharpYaml parser events (created with a nesting limit of 128 open levels, twice the bracket
+   limit) to a `TreeBuilder` that uses an explicit stack (input nesting cannot exhaust the call stack) and builds
+   scalar, mapping, and sequence nodes carrying line, column, and scalar style. A second document ends the parse ("Only
+   one YAML document is allowed"). Any parser exception ends the parse with `Invalid YAML: <reason>`; the position is
+   the parser's (its zero-based marks become one-based), or the end of the last event read for an exception of another
+   type. Nesting beyond the parser's limit is such an error. An anchor, alias, or tag is reported ("Anchors, aliases and
+   tags are not supported") and the node is marked reported, so later checks do not repeat it.
 3. An empty file, comments only, a lone document marker, or a null document (`~`, `null`, empty) means no settings:
    the defaults. A root that is not a mapping is an error.
 4. `Validator` walks the root mapping, starting from `LintMarkConfig.Default` and replacing one setting per entry with
@@ -84,7 +85,7 @@ and shortened to 40 characters. Results and failures are cached per run; later e
 
 #### Dependencies
 
-- YamlDotNet OTS item, event-level parser only (see *YamlDotNet Design*).
+- SharpYaml OTS item, event-level parser only (see *SharpYaml Design*).
 - `LintMarkConfig` and its enumerations; `RuleCatalog` (`Linting`); `SourceDocument` and `LineEnding` (`Document`).
 - File system, read-only.
 

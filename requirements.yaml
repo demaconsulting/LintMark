@@ -66,7 +66,7 @@ includes:
   - docs/reqstream/ots/tools/yamllint.yaml
   - docs/reqstream/ots/markdig.yaml
   - docs/reqstream/ots/filesystemglobbing.yaml
-  - docs/reqstream/ots/yamldotnet.yaml
+  - docs/reqstream/ots/sharpyaml.yaml
   - docs/reqstream/ots/editorconfig.yaml
   - docs/reqstream/ots/testresults.yaml
   - docs/reqstream/ots/help-cards.yaml

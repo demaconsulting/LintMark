@@ -1,0 +1,66 @@
+---
+# SharpYaml OTS Software Requirements
+#
+# Requirements for the SharpYaml YAML parsing library functionality that LintMark relies on to read
+# .lintmark.yaml. The configuration loader works with the library's event-level parser only. The version is an
+# exact pin; the tests in test/OtsSoftwareTests/SharpYamlTests.cs record the behavior LintMark depends on, so a
+# library upgrade fails them first.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: SharpYaml Requirements
+        requirements:
+          - id: LintMark-OTS-SharpYaml-Positions
+            title: >-
+              SharpYaml shall report the zero-based line and column of every key and value that it parses, for
+              block and flow collections, and number lines the same way for LF and CRLF input.
+            justification: |
+              LintMark reports each configuration problem at its exact one-based position in the file, and the
+              position must match what the user's editor shows whatever the line ending. The tests pin the
+              position convention (zero-based, converted to one-based in one place) so that a library update
+              that changes it is noticed.
+            tags: [ots]
+            tests:
+              - SharpYaml_Assembly_IsTheReviewedVersion
+              - SharpYaml_Parser_BlockMapping_ReportsKeysAndValuesWithZeroBasedPositions
+              - SharpYaml_Parser_FlowMapping_ReportsPositions
+              - SharpYaml_Parser_CrlfInput_ReportsSameLinesAsLf
+
+          - id: LintMark-OTS-SharpYaml-Errors
+            title: >-
+              SharpYaml shall fail on malformed input, including tab indentation and unclosed collections, with a
+              YamlException that carries a reason and a position instead of returning content, and shall refuse
+              nesting beyond the configured limit the same way, without exhausting the stack.
+            justification: |
+              LintMark turns every parsing failure into a positioned report, so malformed input must never be
+              mistaken for content. The nesting limit is passed to the parser explicitly: a text nested without
+              bound must be refused by the library as an ordinary error, never end the process.
+            tags: [ots]
+            tests:
+              - SharpYaml_Parser_TabIndentation_ThrowsYamlException
+              - SharpYaml_Parser_UnclosedFlowSequence_ThrowsYamlException
+              - SharpYaml_Parser_MalformedInput_ThrowsYamlExceptionWithPosition
+              - SharpYaml_Parser_NestingBeyondTheLimit_ThrowsPositionedYamlException
+              - SharpYaml_Parser_DeeplyNestedFlowInput_FailsWithoutStackExhaustion
+
+          - id: LintMark-OTS-SharpYaml-Documents
+            title: >-
+              SharpYaml shall report to the caller how each scalar was written, every occurrence of a repeated
+              key, anchors, aliases (including an alias of an unknown anchor and an alias used as a key) and tags,
+              the start of each document, and no document for empty input.
+            justification: |
+              LintMark accepts numbers and booleans only when unquoted, detects duplicate settings itself,
+              rejects anchors, aliases, tags and more than one document, and treats a file with no content like
+              having no configuration. It can only decide these things if the library reports each of them
+              instead of deciding for the caller.
+            tags: [ots]
+            tests:
+              - SharpYaml_Parser_ScalarStyles_ReportPlainAndQuoted
+              - SharpYaml_Parser_EmptyValue_IsEmptyPlainScalar
+              - SharpYaml_Parser_DuplicateKeys_AreNotRejected
+              - SharpYaml_Parser_AnchorAliasAndTag_AreReported
+              - SharpYaml_Parser_UnknownAliasAndAliasKey_AreDeliveredAsEvents
+              - SharpYaml_Parser_MultipleDocuments_AreReported
+              - SharpYaml_Parser_EmptyAndCommentOnlyStreams_ProduceNoDocument
+              - SharpYaml_Parser_DocumentMarkerOnly_ProducesEmptyScalarDocument

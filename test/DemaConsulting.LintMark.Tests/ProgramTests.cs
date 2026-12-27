@@ -286,7 +286,7 @@ public class ProgramTests
             new UnauthorizedAccessException("message"),
             new FormatException("message"),
             new InvalidDataException("message"),
-            new YamlDotNet.Core.YamlException("message"),
+            new SharpYaml.YamlException("message"),
             new Document.SourceDocumentException("file-encoding-error", 1, 1, "message")
         ];
 

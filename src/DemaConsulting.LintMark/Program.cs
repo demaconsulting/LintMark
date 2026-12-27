@@ -23,7 +23,7 @@ using DemaConsulting.LintMark.Cli;
 using DemaConsulting.LintMark.Document;
 using DemaConsulting.LintMark.Engine;
 using DemaConsulting.LintMark.SelfTest;
-using YamlDotNet.Core;
+using SharpYaml;
 
 namespace DemaConsulting.LintMark;
 
@@ -114,7 +114,7 @@ internal static class Program
     ///     <see langword="true"/> for argument and operation errors, file-system errors
     ///     (<see cref="IOException"/> and its subclasses, <see cref="UnauthorizedAccessException"/>), bad-data
     ///     errors (<see cref="FormatException"/>, <see cref="InvalidDataException"/>), and the errors of the
-    ///     parsers the tool uses (<see cref="YamlException"/> from YamlDotNet and
+    ///     parsers the tool uses (<see cref="YamlException"/> from SharpYaml and
     ///     <see cref="SourceDocumentException"/> from reading a Markdown or configuration file);
     ///     otherwise <see langword="false"/>.
     /// </returns>

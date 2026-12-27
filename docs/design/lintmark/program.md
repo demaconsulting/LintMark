@@ -48,7 +48,7 @@ usage text is the user-visible description of the options parsed by `Context`; t
 - An expected failure, as decided by `IsExpectedError`: `ArgumentException` (an invalid command line, including an
   invalid rule list for `--enable` or `--disable`), `InvalidOperationException` (the log file or its folder cannot be
   opened or created), `IOException` and its subclasses, `UnauthorizedAccessException`, `FormatException`,
-  `InvalidDataException`, and the errors of the readers the tool uses (`YamlException` from YamlDotNet and
+  `InvalidDataException`, and the errors of the readers the tool uses (`YamlException` from SharpYaml and
   `SourceDocumentException` from reading a Markdown or configuration file). The message is written to standard error
   as `Error: {message}` and `Main` returns 1, with no stack trace. The list lives in this one predicate, so a new
   input-related failure type is added in one place; LintMark uses no network, so no HTTP exception is listed.

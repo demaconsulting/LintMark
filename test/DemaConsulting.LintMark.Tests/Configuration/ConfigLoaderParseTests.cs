@@ -839,7 +839,7 @@ public class ConfigLoaderParseTests
     }
 
     /// <summary>
-    ///     Test that an unclosed flow sequence is reported as invalid YAML even though the parser fails with an unusual exception.
+    ///     Test that an unclosed flow sequence is reported as invalid YAML at the position where the parser fails.
     /// </summary>
     [Fact]
     public void ConfigLoader_Parse_MalformedYamlUnclosedFlowSequence_ReportsInvalidYaml()
@@ -847,10 +847,11 @@ public class ConfigLoaderParseTests
         // Act: parse an unclosed flow sequence
         var result = Parse("line-length: 80\nignore: [a, b\nwrap: fill\n");
 
-        // Assert: one syntax error at the end of the last content the parser read before it failed
+        // Assert: one syntax error where the parser fails: the colon after "wrap", because the unclosed sequence
+        // continues over the next line and the library reads "b" and "wrap" as one multi-line plain scalar
         Assert.Null(result.Config);
         var error = Assert.Single(result.Errors);
-        AssertError(error, 2, 11, "Invalid YAML");
+        AssertError(error, 3, 5, "Invalid YAML");
     }
 
     /// <summary>
@@ -862,9 +863,9 @@ public class ConfigLoaderParseTests
         // Act: parse a nested mapping indented with a tab
         var result = Parse("rules:\n\tline-length: false\n");
 
-        // Assert: one syntax error at the start of the mapping the tab was found in
+        // Assert: one syntax error at the tab, which the library now locates itself instead of at the start of the mapping
         var error = Assert.Single(result.Errors);
-        AssertError(error, 1, 1, "Invalid YAML");
+        AssertError(error, 2, 2, "Invalid YAML");
         Assert.Null(result.Config);
     }
 
@@ -956,6 +957,25 @@ public class ConfigLoaderParseTests
     }
 
     /// <summary>
+    ///     Test that an alias used as a mapping key, and an alias of an anchor that was never defined, are reported at the alias.
+    /// </summary>
+    [Theory]
+    [InlineData("a: &x 1\n*x : 2\n", 2, 1)]
+    [InlineData("*x : 2\n", 1, 1)]
+    [InlineData("wrap: *missing\n", 1, 7)]
+    public void ConfigLoader_Parse_AliasAsKeyOrOfUnknownAnchor_ReportedAtTheAlias(string yaml, int line, int column)
+    {
+        // Act: parse content with the alias
+        var result = Parse(yaml);
+
+        // Assert: the alias is reported at its position
+        Assert.Null(result.Config);
+        Assert.Contains(
+            result.Errors,
+            e => e.Line == line && e.Column == column && e.Message.Contains("Anchors, aliases and tags are not supported", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     ///     Test that an anchor or tag on an empty value is reported once, not also as an empty value.
     /// </summary>
     [Theory]
@@ -1037,6 +1057,23 @@ public class ConfigLoaderParseTests
 
         // Assert: the nesting is accepted, so only the unknown setting is reported
         AssertError(error, 1, 1, "Unknown setting 'a'");
+    }
+
+    /// <summary>
+    ///     Test that block nesting far beyond the limit is reported as invalid YAML at a position, instead of failing.
+    /// </summary>
+    [Fact]
+    public void ConfigLoader_Parse_BlockNestingFarBeyondLimit_ReportedAsInvalidYaml()
+    {
+        // Arrange: a mapping nested by indentation 300 levels deep
+        var yaml = string.Concat(Enumerable.Range(0, 300).Select(level => new string(' ', level) + "a:\n"));
+
+        // Act: parse it
+        var error = OneError(yaml);
+
+        // Assert: reported as invalid YAML at a valid position, and the position is not before the limit
+        Assert.Contains("Invalid YAML", error.Message, StringComparison.Ordinal);
+        Assert.True(error.Line > ConfigParser.MaxNestingDepth && error.Column >= 1);
     }
 
     /// <summary>

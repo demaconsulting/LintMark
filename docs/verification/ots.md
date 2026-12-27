@@ -10,7 +10,7 @@ Each OTS item is verified by a combination of:
   self-validation, a FileAssert check of the analysis task file it writes
 - Pipeline output assertions performed by FileAssert on documents produced by the tool
 - Integration tests in the dedicated OTS test project `test/OtsSoftwareTests` for runtime libraries that have no
-  self-validation mode (Markdig, FileSystemGlobbing, YamlDotNet, EditorConfig, and TestResults)
+  self-validation mode (Markdig, FileSystemGlobbing, SharpYaml, EditorConfig, and TestResults)
 - The help tests of the tool itself for HelpCards, a runtime library whose features are only used with the help cards
   that the tool ships
 
@@ -27,7 +27,7 @@ Runtime OTS (shipped with the tool; pages in `docs/verification/ots/`):
 - HelpCards (*help-cards.md*) — built-in help library
 - Markdig (*markdig.md*) — Markdown parsing library
 - TestResults (*testresults.md*) — TRX and JUnit result file writer
-- YamlDotNet (*yamldotnet.md*) — YAML parsing library
+- SharpYaml (*sharpyaml.md*) — YAML parsing library
 
 OTS tools (not shipped; pages in `docs/verification/ots/tools/`):
 

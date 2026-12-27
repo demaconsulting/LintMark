@@ -42,7 +42,7 @@ package LintMark_ConfigLoader {
 
         // The YAML library supplies the events with positions; the loader builds the configuration, its
         // link conversion options and every enumerated setting from them.
-        dependency ConfigLoader to YamlDotNet;
+        dependency ConfigLoader to SharpYaml;
         dependency ConfigLoader to LintMarkConfig;
 
         // The configuration text is decoded with the source document, so that an invalid byte sequence is

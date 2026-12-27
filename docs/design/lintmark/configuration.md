@@ -15,7 +15,7 @@ are returned as values. The subsystem contains three units:
   of the `Linting` subsystem.
 - `ConfigLoader` finds the configuration file that applies to a file, reads and validates it, and returns either a
   valid `LintMarkConfig` or positioned problems. Its supporting types are `ConfigParser`, `ConfigLoadResult`, and
-  `ConfigError` (see *ConfigLoader Design*). It uses the YamlDotNet OTS item (see *YamlDotNet Design*).
+  `ConfigError` (see *ConfigLoader Design*). It uses the SharpYaml OTS item (see *SharpYaml Design*).
 - `EditorConfigResolver` reads the `end_of_line` value that the editor settings specify for a file, using the
   EditorConfig OTS item (see *EditorConfig Design*). Its supporting type is `EditorConfigResult`.
 
@@ -38,7 +38,7 @@ are returned as values. The subsystem contains three units:
 - `SourceDocument.Decode` (`Document`): strict decoding of the configuration bytes.
 - `RuleCatalog` (`Linting`): rule id and alias resolution and the default rule states.
 - `LineEnding` (`Document`): the line-ending values.
-- YamlDotNet and EditorConfig (OTS).
+- SharpYaml and EditorConfig (OTS).
 
 ### Design
 

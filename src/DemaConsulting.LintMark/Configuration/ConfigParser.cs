@@ -22,8 +22,8 @@ using System.Collections.Immutable;
 using System.Globalization;
 using DemaConsulting.LintMark.Document;
 using DemaConsulting.LintMark.Linting;
-using YamlDotNet.Core;
-using YamlDotNet.Core.Events;
+using SharpYaml;
+using SharpYaml.Events;
 
 namespace DemaConsulting.LintMark.Configuration;
 
@@ -33,7 +33,7 @@ namespace DemaConsulting.LintMark.Configuration;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Supporting type of <see cref="ConfigLoader"/>. The YAML parser is used at event level only: its
+///         Supporting type of <see cref="ConfigLoader"/>. The SharpYaml parser is used at event level only: its
 ///         object-mapping layer would hide key positions, duplicate keys, scalar styles and null values, all
 ///         of which the schema must see. The events are first collected into a small tree without recursion
 ///         (so input nesting cannot exhaust the stack), then validated against the schema, whose own depth
@@ -57,6 +57,16 @@ internal static class ConfigParser
     ///     The deepest bracket nesting accepted in a configuration file.
     /// </summary>
     public const int MaxNestingDepth = 64;
+
+    /// <summary>
+    ///     The nesting limit given to the parser, in levels of mappings and sequences of any style.
+    /// </summary>
+    /// <remarks>
+    ///     Twice <see cref="MaxNestingDepth"/>: the bracket scan already refuses more than <see cref="MaxNestingDepth"/> brackets,
+    ///     so the parser's own limit, which also counts the block mappings and sequences that hold them, only has to
+    ///     bound block nesting. A deeper input is reported as invalid YAML at the position where the limit is exceeded.
+    /// </remarks>
+    private const int MaxParserDepth = 2 * MaxNestingDepth;
 
     /// <summary>
     ///     The longest value text quoted in a message before it is shortened.
@@ -200,14 +210,15 @@ internal static class ConfigParser
     /// <returns>The root node of the first document, or <see langword="null"/> when there is none.</returns>
     /// <remarks>
     ///     Containers are tracked with an explicit stack, so the nesting of the input cannot exhaust the call stack.
-    ///     The parser can fail with exception types other than its own for some malformed input (an unclosed flow
-    ///     sequence is one), so every exception from advancing the parser means "invalid YAML"; the position then
-    ///     comes from the last event that was read successfully.
+    ///     The parser reports malformed input as a positioned exception of its own type; any other exception from
+    ///     advancing it still means "invalid YAML", and the position then comes from the last event that was read
+    ///     successfully.
     /// </remarks>
     private static Node? ReadTree(string path, string text, List<ConfigError> errors, out bool fatal)
     {
         fatal = false;
-        var parser = new Parser(new StringReader(text));
+        using var reader = new StringReader(text);
+        var parser = Parser.CreateParser(reader, MaxParserDepth);
         var builder = new TreeBuilder(path, errors);
         var documents = 0;
         var lastLine = 1;
@@ -223,14 +234,13 @@ internal static class ConfigParser
             }
             catch (YamlException ex)
             {
-                errors.Add(new ConfigError(path, ToInt(ex.Start.Line), ToInt(ex.Start.Column), $"Invalid YAML: {ex.Message}"));
+                errors.Add(new ConfigError(path, OneBased(ex.Start.Line), OneBased(ex.Start.Column), $"Invalid YAML: {Describe(ex)}"));
                 fatal = true;
                 return null;
             }
 
-            // Generic catch is justified here: the parser throws exception types other than YamlException for some
-            // malformed input (observed: InvalidOperationException for an unclosed flow sequence), and none of them
-            // may escape the loader.
+            // Generic catch is justified here: the parser may throw an exception type other than YamlException for
+            // some malformed input, and none of them may escape the loader.
             catch (Exception)
             {
                 errors.Add(new ConfigError(path, lastLine, lastColumn, "Invalid YAML: the content is malformed"));
@@ -245,13 +255,13 @@ internal static class ConfigParser
 
             // Remember where we are for the fallback error position
             var current = parser.Current!;
-            lastLine = ToInt(current.End.Line);
-            lastColumn = ToInt(current.End.Column);
+            lastLine = OneBased(current.End.Line);
+            lastColumn = OneBased(current.End.Column);
 
             // Only one document is allowed
             if (current is DocumentStart && ++documents > 1)
             {
-                errors.Add(new ConfigError(path, ToInt(current.Start.Line), ToInt(current.Start.Column), "Only one YAML document is allowed"));
+                errors.Add(new ConfigError(path, OneBased(current.Start.Line), OneBased(current.Start.Column), "Only one YAML document is allowed"));
                 fatal = true;
                 return builder.Root;
             }
@@ -263,11 +273,22 @@ internal static class ConfigParser
     }
 
     /// <summary>
-    ///     Converts a parser position component to a 1-based integer.
+    ///     Converts a parser position component, which SharpYaml counts from zero, to a 1-based integer.
     /// </summary>
-    /// <param name="value">The component.</param>
-    /// <returns>The value clamped to at least one.</returns>
-    private static int ToInt(long value) => (int)Math.Clamp(value, 1L, int.MaxValue);
+    /// <param name="value">The zero-based component.</param>
+    /// <returns>The one-based value, at least one.</returns>
+    private static int OneBased(int value) => (int)Math.Clamp(value + 1L, 1L, int.MaxValue);
+
+    /// <summary>
+    ///     Describes a YAML failure for a message shown to the user.
+    /// </summary>
+    /// <param name="exception">The failure.</param>
+    /// <returns>
+    ///     The reason of the failure. The <see cref="Exception.Message"/> of a SharpYaml failure starts with its own
+    ///     zero-based position, which the diagnostic reports as a one-based line and column of its own.
+    /// </returns>
+    private static string Describe(YamlException exception) =>
+        string.IsNullOrEmpty(exception.Reason) ? exception.Message : exception.Reason;
 
     /// <summary>
     ///     A node of the collected document.
@@ -389,18 +410,18 @@ internal static class ConfigParser
                     {
                         Value = scalar.Value,
                         Style = scalar.Style,
-                        Line = ToInt(scalar.Start.Line),
-                        Column = ToInt(scalar.Start.Column),
-                        Reported = Decorated(scalar, scalar.Anchor.IsEmpty, scalar.Tag.IsEmpty)
+                        Line = OneBased(scalar.Start.Line),
+                        Column = OneBased(scalar.Start.Column),
+                        Reported = Decorated(scalar, scalar.Anchor is not { Length: > 0 }, scalar.Tag is not { Length: > 0 })
                     });
                     break;
 
                 case MappingStart mapping:
                     var map = new MapNode
                     {
-                        Line = ToInt(mapping.Start.Line),
-                        Column = ToInt(mapping.Start.Column),
-                        Reported = Decorated(mapping, mapping.Anchor.IsEmpty, mapping.Tag.IsEmpty)
+                        Line = OneBased(mapping.Start.Line),
+                        Column = OneBased(mapping.Start.Column),
+                        Reported = Decorated(mapping, mapping.Anchor is not { Length: > 0 }, mapping.Tag is not { Length: > 0 })
                     };
                     Attach(map);
                     _open.Push(map);
@@ -409,9 +430,9 @@ internal static class ConfigParser
                 case SequenceStart sequence:
                     var list = new SequenceNode
                     {
-                        Line = ToInt(sequence.Start.Line),
-                        Column = ToInt(sequence.Start.Column),
-                        Reported = Decorated(sequence, sequence.Anchor.IsEmpty, sequence.Tag.IsEmpty)
+                        Line = OneBased(sequence.Start.Line),
+                        Column = OneBased(sequence.Start.Column),
+                        Reported = Decorated(sequence, sequence.Anchor is not { Length: > 0 }, sequence.Tag is not { Length: > 0 })
                     };
                     Attach(list);
                     _open.Push(list);
@@ -423,7 +444,7 @@ internal static class ConfigParser
 
                 case AnchorAlias alias:
                     Report(alias);
-                    Attach(new AliasNode { Line = ToInt(alias.Start.Line), Column = ToInt(alias.Start.Column), Reported = true });
+                    Attach(new AliasNode { Line = OneBased(alias.Start.Line), Column = OneBased(alias.Start.Column), Reported = true });
                     break;
 
                 default:
@@ -457,8 +478,8 @@ internal static class ConfigParser
         private void Report(ParsingEvent parsingEvent) =>
             _errors.Add(new ConfigError(
                 _path,
-                ToInt(parsingEvent.Start.Line),
-                ToInt(parsingEvent.Start.Column),
+                OneBased(parsingEvent.Start.Line),
+                OneBased(parsingEvent.Start.Column),
                 "Anchors, aliases and tags are not supported"));
 
         /// <summary>

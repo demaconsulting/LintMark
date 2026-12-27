@@ -20,7 +20,12 @@
 
 using System.Globalization;
 using DemaConsulting.LintMark.Configuration;
-using YamlDotNet.Serialization;
+using SharpYaml;
+using SharpYaml.Schemas;
+using YamlElement = SharpYaml.Model.YamlElement;
+using YamlMapping = SharpYaml.Model.YamlMapping;
+using YamlSequence = SharpYaml.Model.YamlSequence;
+using YamlValue = SharpYaml.Model.YamlValue;
 
 namespace DemaConsulting.LintMark.Verify.Options;
 
@@ -41,6 +46,16 @@ namespace DemaConsulting.LintMark.Verify.Options;
 /// </remarks>
 internal sealed class OptionSet
 {
+    /// <summary>
+    ///     The options that read the base configuration file: the Core schema, a nesting limit and an alias expansion limit.
+    /// </summary>
+    private static readonly YamlSerializerOptions ReadOptions = new()
+    {
+        MaxDepth = 64,
+        MaxAliasExpansion = 100_000,
+        Schema = YamlSchemaKind.Core,
+    };
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="OptionSet"/> class.
     /// </summary>
@@ -132,19 +147,23 @@ internal sealed class OptionSet
     /// <exception cref="InvalidOperationException">Thrown when the base file cannot be read or is not a mapping.</exception>
     internal string Compose()
     {
-        // Start from the base file's top-level mapping, when there is one
-        var root = new Dictionary<string, object?>(StringComparer.Ordinal);
+        // Start from the base file's top-level mapping, when there is one; its scalars keep their text and style
+        var root = new YamlMapping();
         if (BaseConfigFile is not null)
         {
             try
             {
-                var parsed = new DeserializerBuilder().Build().Deserialize<Dictionary<object, object?>?>(File.ReadAllText(BaseConfigFile));
-                foreach (var (key, value) in parsed ?? [])
+                var parsed = YamlSerializer.Deserialize<YamlElement>(File.ReadAllText(BaseConfigFile), ReadOptions);
+                if (parsed is YamlMapping mapping)
                 {
-                    root[KeyText(key)] = value;
+                    root = mapping;
+                }
+                else if (parsed is not null && !IsEmptyDocument(parsed))
+                {
+                    throw new YamlException("The document is not a mapping of settings.");
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or YamlDotNet.Core.YamlException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or YamlException)
             {
                 throw new InvalidOperationException($"Cannot use the configuration file '{BaseConfigFile}': {ex.Message}", ex);
             }
@@ -153,11 +172,19 @@ internal sealed class OptionSet
         // Overlay the settings; a dotted key addresses a nested mapping
         foreach (var (key, value) in Values)
         {
-            Set(root, key.Split('.'), 0, ToScalar(value));
+            Set(root, key.Split('.'), 0, new YamlValue(ToScalar(value), CoreSchema.Instance));
         }
 
-        return new SerializerBuilder().Build().Serialize(root);
+        return root.ToString();
     }
+
+    /// <summary>
+    ///     Determines whether a document holds no settings: an empty document or a plain null.
+    /// </summary>
+    /// <param name="element">The root node.</param>
+    /// <returns><see langword="true"/> for an empty scalar, <c>~</c>, <c>null</c>, <c>Null</c> or <c>NULL</c>.</returns>
+    private static bool IsEmptyDocument(YamlElement element) =>
+        element is YamlValue { Scalar.Style: ScalarStyle.Plain, Value: "" or "~" or "null" or "Null" or "NULL" };
 
     /// <summary>
     ///     Sets a value in a nested mapping, replacing anything that is not a mapping on the way.
@@ -166,32 +193,35 @@ internal sealed class OptionSet
     /// <param name="path">The key path.</param>
     /// <param name="index">The position in the path.</param>
     /// <param name="value">The value to set.</param>
-    private static void Set(Dictionary<string, object?> mapping, string[] path, int index, object value)
+    private static void Set(YamlMapping mapping, string[] path, int index, YamlElement value)
     {
         if (index == path.Length - 1)
         {
-            mapping[path[index]] = value;
+            Replace(mapping, path[index], value);
             return;
         }
 
-        // An existing nested mapping is copied to string keys so the overlay can address it
-        var child = new Dictionary<string, object?>(StringComparer.Ordinal);
-        if (mapping.TryGetValue(path[index], out var existing) && existing is Dictionary<object, object?> nested)
+        // An existing nested mapping is addressed in place; anything else is replaced by a new mapping
+        if (!mapping.TryGetValue(path[index], out var existing) || existing is not YamlMapping child)
         {
-            foreach (var (key, nestedValue) in nested)
-            {
-                child[KeyText(key)] = nestedValue;
-            }
-        }
-        else if (mapping.TryGetValue(path[index], out var same) && same is Dictionary<string, object?> typed)
-        {
-            child = typed;
+            child = new YamlMapping();
+            Replace(mapping, path[index], child);
         }
 
-        mapping[path[index]] = child;
         Set(child, path, index + 1, value);
     }
 
+    /// <summary>
+    ///     Sets the value of a key of a mapping, adding the key when it is not there.
+    /// </summary>
+    /// <param name="mapping">The mapping to change.</param>
+    /// <param name="key">The key text.</param>
+    /// <param name="value">The value to set.</param>
+    private static void Replace(YamlMapping mapping, string key, YamlElement value)
+    {
+        mapping.Remove(key);
+        mapping.Add(new YamlValue(key, CoreSchema.Instance), value);
+    }
     /// <summary>
     ///     Converts the text of a setting into the YAML scalar it stands for.
     /// </summary>
@@ -206,11 +236,4 @@ internal sealed class OptionSet
 
         return long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : value;
     }
-
-    /// <summary>
-    ///     Converts a mapping key to text.
-    /// </summary>
-    /// <param name="key">The key.</param>
-    /// <returns>The text.</returns>
-    private static string KeyText(object key) => Convert.ToString(key, CultureInfo.InvariantCulture) ?? string.Empty;
 }
