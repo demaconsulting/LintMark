@@ -2,9 +2,9 @@
 # SharpYaml OTS Software Requirements
 #
 # Requirements for the SharpYaml YAML parsing library functionality that LintMark relies on to read
-# .lintmark.yaml. The configuration loader works with the library's event-level parser only. The version is an
-# exact pin; the tests in test/OtsSoftwareTests/SharpYamlTests.cs record the behavior LintMark depends on, so a
-# library upgrade fails them first.
+# .lintmark.yaml. The configuration loader works with the library's event-level parser only. The reference is a
+# plain (minimum) version; the tests in test/OtsSoftwareTests/SharpYamlTests.cs record the behavior LintMark depends
+# on, so a library upgrade that changes it fails them.
 
 sections:
   - title: OTS Software Requirements
@@ -22,7 +22,7 @@ sections:
               that changes it is noticed.
             tags: [ots]
             tests:
-              - SharpYaml_Assembly_IsTheReviewedVersion
+              - SharpYaml_Assembly_IsTheExpectedPackage
               - SharpYaml_Parser_BlockMapping_ReportsKeysAndValuesWithZeroBasedPositions
               - SharpYaml_Parser_FlowMapping_ReportsPositions
               - SharpYaml_Parser_CrlfInput_ReportsSameLinesAsLf

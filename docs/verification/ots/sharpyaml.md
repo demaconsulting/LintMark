@@ -15,7 +15,7 @@ ordinary error, and to parse on many threads with independent parser instances.
 
 SharpYaml has no self-validation mode. It is verified by integration tests in the dedicated OTS test project
 `test/OtsSoftwareTests` (`SharpYamlTests.cs`), which reference the SharpYaml package directly and not the
-LintMark project, with the same exact version as the main project. Each scenario describes a behavior that LintMark
+LintMark project, with a plain (minimum) version like the main project. Each scenario describes a behavior that LintMark
 relies on and that the tests confirm, by reading the parsing events of small YAML texts (with the nesting limit
 that the loader passes) and asserting on the events, styles, and positions. No files are needed. The scenarios that
 record places where the library does less than the loader needs pin the behavior that the `ConfigLoader` unit
@@ -30,11 +30,12 @@ each fault, and the limit on the nesting depth that the loader applies before pa
 
 ### Test Scenarios
 
-#### The assembly is the reviewed version
+#### The assembly is the SharpYaml package
 
-**Scenario**: The informational version of the SharpYaml assembly is read.
+**Scenario**: The name and the informational version of the SharpYaml assembly are read.
 
-**Expected**: It starts with the pinned version, so that another version fails here first.
+**Expected**: The name is `SharpYaml` and the version is present. No version is named, so a newer release is accepted
+while the scenarios below pass.
 
 #### Block mapping keys and values carry zero-based positions
 
