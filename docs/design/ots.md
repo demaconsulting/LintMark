@@ -72,7 +72,7 @@ Upgrades are initiated by Dependabot, which proposes NuGet package and GitHub Ac
 .NET tools in the local tool manifest (`.config/dotnet-tools.json`) are updated by hand. Every upgrade goes through a
 pull request, and the normal CI run (build, tests, OTS self-validation, linting, and document generation) must pass
 before it is merged. A major version change, or a release note that mentions a behavior change, triggers a review of
-the matching integration design and verification pages. Builds are reproducible because package versions are pinned
+the matching integration design and verification pages. Builds are reproducible because package versions are set
 in the project files and tool versions are pinned in the tool manifest; the tool versions used by a release are
 captured with VersionMark and recorded in the build notes. Version numbers are deliberately not repeated in this
 document.

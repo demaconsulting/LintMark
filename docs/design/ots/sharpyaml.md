@@ -60,21 +60,22 @@ in `test/OtsSoftwareTests` unless stated otherwise):
 
 ### Integration Pattern
 
-SharpYaml is consumed as an exact-pin NuGet package reference of the main project, as a runtime dependency of the
-shipped tool, and by the OTS integration test project. `ConfigParser` creates one `Parser` over the decoded text for
-each parse and reads it to the end on one thread; no parser instance is shared, so concurrent parses of different
-files are independent. No initialization, configuration file, or disposal beyond the reader is required. Exceptions
-from the parser never escape the configuration subsystem: they become positioned `config-error` problems. Because the
-library is used only at event level, a library upgrade can change only the events, marks, and exceptions listed above.
+SharpYaml is consumed as a NuGet package reference with a plain (minimum) version in the main project, as a runtime
+dependency of the shipped tool, and by the OTS integration test project. `ConfigParser` creates one `Parser` over the
+decoded text for each parse and reads it to the end on one thread; no parser instance is shared, so concurrent parses of
+different files are independent. No initialization, configuration file, or disposal beyond the reader is required.
+Exceptions from the parser never escape the configuration subsystem: they become positioned `config-error` problems.
+Because the library is used only at event level, a library upgrade can change only the events, marks, and exceptions
+listed above.
 
-The package version is an exact pin because the behavior that LintMark relies on (the limits, the marks, the reasons
-and positions of errors) can change between releases. An upgrade is a deliberate change that, in the same change,
-re-runs the tests in `test/OtsSoftwareTests/SharpYamlTests.cs` (whose `SharpYaml_Assembly_IsTheReviewedVersion` fails
-on any other version), reviews the license conclusion of the package SBOM, and updates this design and the OTS
-requirements.
+The package reference is a plain (minimum) version. The behavior that LintMark relies on (the limits, the marks, the
+reasons and positions of errors) can change between releases, so the tests in `test/OtsSoftwareTests/SharpYamlTests.cs`
+record it, and a release that changes it fails them. The license conclusion of the package carries no version, and its
+declared license is the guard: if a release declares another license, the build warns and the license is reviewed
+again.
 
 SharpYaml has no self-validation mode. The evidence for the behaviors LintMark depends on is the integration test
-project `test/OtsSoftwareTests`, which exercises the library directly: the reviewed version, positions of keys and
+project `test/OtsSoftwareTests`, which exercises the library directly: the package, positions of keys and
 values in block and flow style, CRLF handling, scalar styles, empty and comment-only streams, null values, a lone
 document marker, anchors, aliases (unknown and as keys) and tags, multiple documents, accepted duplicate keys,
 positioned syntax errors, tab indentation, nesting at and beyond the limit, deeply nested flow input, the bounded node

@@ -45,12 +45,12 @@
     </PackageReference>
   </ItemGroup>
 
-  <!-- OTS Software Items Under Test (versions must match src/DemaConsulting.LintMark) -->
+  <!-- OTS Software Items Under Test -->
   <ItemGroup>
     <PackageReference Include="DemaConsulting.TestResults" Version="1.11.1" />
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="11.0.0" />
-    <PackageReference Include="SharpYaml" Version="[3.19.1]" />
+    <PackageReference Include="SharpYaml" Version="3.19.1" />
     <PackageReference Include="editorconfig" Version="0.18.0" />
   </ItemGroup>
 
